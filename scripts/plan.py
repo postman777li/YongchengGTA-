@@ -70,6 +70,8 @@ def getroads():
                  'walk':int(cls in FOOT or i in (1368,1370,1369,1373)),'w':w,'side':side,'bridges':flag}
             roads.append(out)
     survey.north_link(roads)
+    from neighbourhoods import south_streets
+    south_streets(roads)
     return roads
 def waterdata():
     raw=[];tang=None
@@ -348,6 +350,10 @@ def main():
     # A single shared snapshot feeds the game, map and editable Blender assets.
     world=dict(buildings=builds,roads=roads,water=water,water_raw=wraw,blocks=blocks,land=land,swim=swim,surface=surface)
     season_fields.install(world)
+    import avenue_plan
+    avenue_plan.install(world)
+    builds=world['buildings']
+    avenue_plan.sheet(world)
     (WORK/'world.pkl').write_bytes(pickle.dumps(world,protocol=5))
     print('snapshot',round(time.time()-start,2))
     dst=CITY/'edition01';dst.mkdir(exist_ok=True,parents=True)
@@ -364,7 +370,7 @@ def main():
     write_csv(dst/'街区.csv',['街区号','区域','用地面积平方米','采用轮廓数','范围','说明','立面'],[
         (b['id'],zone_desc(b['zone']),b['area'],b['count'],b['mode'],b['basis'],'待逐户核验') for b in blocks])
     write_csv(dst/'建筑.csv',['来源编号','区域','街区','项目名','局部东','局部南','层数估计','体高米','CNBH参考','高度来源','类别','有裁剪','邻近路号','沿路','外观','GBHM屋面像元数','GBHM中位米','GBHM八十分位米','双源调整前估计层数'],[
-        (b['id'],zone_desc(b['zone']),b['block'],b['name'],*pt(b['g'].centroid.coords[0]),b['floors'],b['h'],b['cnbh'],b['guess'],b['kind'],b['cut'],b['road'],b['front'],'独立估模' if b['kind'] in ('arena','gov','gate_side','business') else '通用模块',b['gbhm_px'],b['gbhm_med'],b['gbhm_p80'],b['before_f']) for b in builds])
+        (b['id'],zone_desc(b['zone']),b['block'],b['name'],*pt(b['g'].centroid.coords[0]),b['floors'],b['h'],b['cnbh'],b['guess'],b['kind'],b['cut'],b['road'],b['front'],'实景分组估模' if b.get('facade2') else '独立估模' if b['kind'] in ('arena','gov','gate_side','business') else '通用模块',b['gbhm_px'],b['gbhm_med'],b['gbhm_p80'],b['before_f']) for b in builds])
     write_csv(dst/'道路.csv',['路段编号','子段','来源编号','区域','路名','名称依据','分类','单向','步行','中心线米','暂估净宽米','桥标注段数'],[
         (r['num'],r['part'],r['fid'],zone_desc(r['zone']),r['name'],r['source'],r['kind'],r['one'],r['walk'],round(r['g'].length,1),r['w'],len(r['bridges'])) for r in roads])
     write_csv(dst/'裁剪排除.csv',['来源编号','区域','原因','原轮廓面积平方米'],misses)

@@ -6,7 +6,7 @@ from mathutils import Vector
 from citymesh import *
 PALETTE=[
     '粉刷','拉丝铝','蓝灰镀膜','檐灯','长明','树皮','百叶','木作','棉布','绿灯','黄灯','红灯','车漆','红砂砖','尾灯','灯笼','便装','砌砖','混凝土','白瓷片','窗内','灯箱边','泉水']
-PALETTE.append('写字楼幕墙')
+PALETTE.extend(['写字楼幕墙','户外屏','临街橱窗','车窗'])
 SURF=['路面','石板','步道砖','草地','水泥','瓦面','砌块','河滩','栈桥','标线','路补','地砖']
 WALL=['老城','住区','高层','办公','大跨','公建','北口横窗','高层凸窗','板楼连窗','浅色端墙']
 PART=['配件','地表','外墙','字牌','水面','树冠','海报','玻璃']
@@ -117,9 +117,9 @@ class Graph:
         return self._uv
     def texture(self,name,coords=None,box=False):
         n=self.create('TexImage',name)
-        dest=ASSETS/(name+'.png') if name in ('lettering','posters','leaves') else ASSETS/'pbr'/(name+'.jpg')
+        dest=ASSETS/(name+'.png') if name in ('lettering','facade_type','posters','leaves') else ASSETS/'pbr'/(name+'.jpg')
         n.image=image_source(dest)
-        n.extension='EXTEND' if name in ('lettering','posters','leaves') else 'REPEAT'
+        n.extension='EXTEND' if name in ('lettering','facade_type','posters','leaves') else 'REPEAT'
         if box:n.projection='BOX';n.projection_blend=.135
         if name.endswith('_normal'):n.image.colorspace_settings.name='Non-Color'
         self.set(n,0,coords if coords is not None else self.uv())
@@ -219,6 +219,19 @@ class Surface(Graph):
             self.glow=self.mix(colours_linear('91b6d2'),colours_linear('ffcd97'),self.greater(self.detail,.46))
             self.power=self.mul(self.mul(opened,pane),.507)
             self.colour=self.tint(self.colour,self.add(.704,self.mul(pane,.297)))
+        elif k==24:
+            uv=self.create('SeparateXYZ');self.set(uv,0,self.uv())
+            bands=self.one(self.mul(self.add(uv.outputs[0],uv.outputs[1]),4.2),'SINE')
+            self.colour=self.mix(colours_linear('224568'),colours_linear('f9c798'),self.norm(bands,.5,.5))
+            self.glow=self.colour
+            self.power=self.add(.55,self.mul(self.clock(),1.37))
+        elif k in (25,26):
+            self.rough=.122;self.spec=.54;self.metal=.351
+            self.set(self.bsdf,'Coat Weight',.39)
+            self.colour=self.tint(self.colour,colours_linear('c4e2f3' if k==26 else 'b0c0ca'))
+            if k==25:
+                self.glow=self.mix(self.colour,colours_linear('ffd198'),.53)
+                self.power=self.mul(self.clock(),.37)
         elif k==22:
             self.rough=.152
             self.spec=.584
@@ -381,7 +394,14 @@ class Surface(Graph):
         self.set(self.out,0,mix.outputs[0])
     def graphic(self):
         img=self.texture('lettering' if self.layer==3 else 'posters')
-        self.colour=self.tint(self.colour,img.outputs[0])
+        graphic=img.outputs[0]
+        if self.layer==3 and (ASSETS/'facade_type.png').exists():
+            # New street façades use the second control field as a mask.
+            stamp=self.texture('facade_type').outputs[0]
+            use_stamp=self.greater(self.detail,.5)
+            self.alpha=self.mix((1.,1.,1.,1.),stamp,use_stamp)
+            graphic=self.mix(graphic,(1.,1.,1.,1.),use_stamp)
+        self.colour=self.tint(self.colour,graphic)
         self.glow=self.colour
         bright=self.norm(self.colour,2.09,-.18)
         self.power=self.mul(self.mode,self.add(.058,self.mul(self.clock(),self.add(.416,bright))))

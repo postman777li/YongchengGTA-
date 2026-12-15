@@ -3,6 +3,7 @@ extends Node3D
 
 # Street life shares the same metric coordinates, signal clock, height sampler
 # and visibility ranges as the player's drive. Only populate nearby strips.
+const Fleet=preload("res://core/fleet.gd")
 const Terrain=preload("res://core/ground.gd")
 const Walker=preload("res://core/walker.gd")
 const Ride=preload("res://core/ride.gd")
@@ -120,6 +121,29 @@ class Person:
 	var radius:=.335
 	var spin:=.0
 	var mode:=""
+	var paint:=Color.WHITE
+	var home:=Vector2.ZERO
+	var facing:=Vector2.UP
+	var hp:=100.
+	var hurt:=.0
+	var knock:=.0
+	var push:=Vector2.ZERO
+	var drift:=Vector2.ZERO
+	var brawl:=.0
+	var strike:=.0
+	var cooldown:=.0
+	var freeze:=.0
+	var flee:=.0
+	var unseated:=false
+	var stopped:=false
+	var detached:=false
+	var on_shift:=false
+	var pursuing:=false
+	var sidestep:=.0
+	var offset:=.0
+	var stalled:=.0
+	var patrol:Node3D
+	var patrol_light:OmniLight3D
 	func alpha(value:float):
 		value=clampf(value,.0,1.)
 		if absf(value-opacity)<.014 and value>0. and value<1.:return
@@ -191,21 +215,23 @@ func _derive_person(kind:int,variant:int)->Person:
 	p.root=Node3D.new()
 	add_child(p.root)
 	if kind==CAR:
-		var type0:=variant%13
-		p.mode="mini" if type0<2 else ("wagon" if type0==2 else ("estate" if type0<6 else "commuter"))
+		p.mode=Fleet.TRAFFIC[variant%Fleet.TRAFFIC.size()]
 		p.body=game.stream.model(p.mode+"_shell",p.root)
-		p.length=1.63 if p.mode=="mini" else (2.27 if p.mode=="wagon" else 2.39)
-		var compact:=p.mode=="mini"
-		var utility:=p.mode=="wagon"
-		p.radius=.268 if compact else (.313 if utility else .335)
-		var halfbase:=.964 if compact else (1.347 if utility else 1.365)
-		var part:String=(p.mode if compact or utility else "sedan")+"_axle"
-		for z in [-halfbase,halfbase]:
+		var spec:=Fleet.specs(p.mode)
+		p.length=spec[0]+spec[1]
+		p.radius=spec[3]
+		var part:String=(p.mode if p.mode in Fleet.MAKES or p.mode in ["mini","wagon"] else "sedan")+"_axle"
+		for z in [-spec[2],spec[2]]:
 			p.wheels.append(game.stream.model(part,p.root,Vector3(0.,p.radius,z)))
 	elif kind==BIKE:
 		p.mode="cycle" if variant%5<3 else "moped"
-		p.body=game.stream.model(p.mode,p.root)
-		p.length=.928
+		p.body=game.stream.model(p.mode+"_frame",p.root)
+		var spec:=Fleet.specs(p.mode)
+		p.length=spec[0]+spec[1]
+		p.radius=spec[3]
+		for z in [-spec[2],spec[2]]:
+			p.wheels.append(game.stream.model(p.mode+"_wheel",p.root,Vector3(0.,p.radius,z)))
+		if p.mode=="cycle":p.wheels.append(game.stream.model("crank",p.root,Vector3(0.,.306,-.079)))
 	if kind!=CAR:
 		p.driver=Walker.new()
 		p.root.add_child(p.driver)
@@ -220,6 +246,35 @@ func _derive_person(kind:int,variant:int)->Person:
 func _place(k:int,line0,s:float,forward:float,q:Vector2,dir:Vector2,slot:=-1):
 	var style:=rng.randi_range(4,2035)
 	var p:=_derive_person(k,style)
+	p.home=q
+	p.facing=dir
+	p.hp=100.
+	p.hurt=0.
+	p.knock=0.
+	p.push=Vector2.ZERO
+	p.brawl=0.
+	p.strike=0.
+	p.cooldown=0.
+	p.freeze=0.
+	p.flee=0.
+	p.unseated=false
+	p.stopped=false
+	p.detached=false
+	p.on_shift=false
+	p.pursuing=false
+	p.sidestep=0.
+	p.offset=0.
+	p.stalled=0.
+	p.drift=Vector2.ZERO
+	if p.patrol:p.patrol.visible=false
+	if p.patrol_light:p.patrol_light.visible=false
+	if p.driver:
+		p.driver.visible=true
+		p.driver.greeting=.0
+		p.driver.reaching=.0
+		p.driver.carry(0)
+		p.driver.rotation=Vector3.ZERO
+		p.driver.position=Vector3.ZERO
 	p.slot=slot
 	p.red=false
 	p.amber=-1
@@ -245,7 +300,13 @@ func _place(k:int,line0,s:float,forward:float,q:Vector2,dir:Vector2,slot:=-1):
 	p.vendor=false
 	p.spacing=rng.randf_range(1.7,3.05)
 	p.lid=rng.randf_range(.0,.83)
-	if k==MARKET:
+	if line0==null and k==FOOT:
+		p.detached=true
+		p.speed=.0
+		p.top=1.42
+		p.goal=.0
+		p.flee=4.5
+	elif k==MARKET:
 		var item:Array=game.ground.guide.actors[slot]
 		pinned[slot]=true
 		p.y=float(item[2])
@@ -273,14 +334,15 @@ func _place(k:int,line0,s:float,forward:float,q:Vector2,dir:Vector2,slot:=-1):
 			paint=Color(["b5d8c9","a8c4da","e7d6b2","e4d0d3","f7f7f5","7a8186","9ca9bf"][style%7])
 		elif k==CAR and p.mode=="wagon":
 			paint=Color(["a0a6a6","ced3d2","e7e7e4","dedcd3","355675","afb2a9"][style%6])
+		p.paint=paint
 		p.body.set_instance_shader_parameter("lacquer",paint)
 		p.body.set_instance_shader_parameter("brake",.0)
 	p.root.position=Vector3(p.pos.x,p.y,p.pos.y)
 	p.root.rotation=Vector3(.0,atan2(dir.x,dir.y),.0)
 	p.root.visible=true
-	p.alpha(1. if warmup or k==MARKET else .01)
+	p.alpha(1. if warmup or k==MARKET or p.distance<42. else .01)
 	if p.driver:
-		if k==BIKE:p.driver.ride(.0,0.,p.speed,p.mode=="cycle",p.phase)
+		if k==BIKE:p.driver.ride(.0,0.,p.speed,p.mode=="cycle",p.phase,p.mode=="moped")
 		else:p.driver.stand(.0,p.speed,0.,false,0.,.0)
 	activity[k]+=1
 	active.append(p)
@@ -321,6 +383,7 @@ func _get_line(i:int)->Strip:
 	return decoded[i]
 
 func _free(p:Vector2,k:int)->bool:
+	if game.title_shot and game.title_shot.active and p.distance_to(centre)<14.:return false
 	if game.actor and game.actor.visible:
 		if game.actor.p.distance_to(p)<([15.,4.3,2.7][k] if not warmup else [8.8,3.41,1.54][k]):return false
 		for r in game.actor.rides:
@@ -397,6 +460,10 @@ func _react(a:Person):
 	var hold:=false
 	var k:=a.kind
 	var lights:=a.line.lights
+	a.sidestep=.0
+	if game.title_shot and game.title_shot.active and k<=BIKE:
+		var d:Vector2=game.title_shot.car.p-a.pos
+		if d.dot(a.dir)>.0 and absf(d.cross(a.dir))<3.2:desired_stop=d.dot(a.dir)-a.length-3.85
 	if k==CAR:
 		for idx in lights.size():
 			var entry:Array=lights[idx]
@@ -428,8 +495,8 @@ func _react(a:Person):
 				var ride0=game.actor.rides[game.actor.active]
 				var along:float=absf(a.dir.dot(ride0.forward()))
 				var across:float=absf(a.dir.cross(ride0.forward()))
-				var body0:=1.36 if ride0.car else .69
-				var radius:=.972 if ride0.car else .431
+				var body0:float=ride0.half
+				var radius:float=ride0.width
 				player_half=body0*along+radius
 				width=radius+body0*across
 				extra=maxf(.0,game.actor.horizontal.dot(a.dir))
@@ -449,7 +516,28 @@ func _react(a:Person):
 			a.gaze=clampf(-a.dir.angle_to(to_player),-.7,.7)
 	for b:Person in active:
 		if a==b or b.out:continue
+		if k<=BIKE and b.kind>=FOOT:
+			# Anticipate a pedestrian crossing and decelerate in proportion to
+			# the available stopping distance. Contacts themselves remain solid.
+			var ahead:=b.pos-a.pos
+			var gap0:=ahead.dot(a.dir)
+			if gap0>.1 and gap0<32.:
+				var future:=ahead+b.dir*b.speed*clampf((gap0-a.length)/maxf(a.speed,1.),0.,.98)
+				var width0:float=float(Fleet.specs(a.mode)[0])+.39
+				if absf(future.cross(a.dir))<width0 or absf(ahead.cross(a.dir))<width0:
+					desired_stop=minf(desired_stop,gap0-a.length-.96)
+			continue
+		if k==FOOT and b.kind>=FOOT:
+			var rel:=b.pos-a.pos
+			if rel.length_squared()<7.84 and rel.dot(a.dir)>-.18 and absf(rel.cross(a.dir))<1.24 and b.dir.dot(a.dir)<.35:
+				a.sidestep=.398
 		if k==CAR:
+			if b.kind==BIKE:
+				var rel:=b.pos-a.pos
+				var advance:=rel.dot(a.dir)
+				if advance>.0 and advance<29. and absf(rel.cross(a.dir))<1.45:
+					var ahead_speed:=maxf(0.,b.speed*b.dir.dot(a.dir))
+					desired_stop=minf(desired_stop,advance-a.length-1.55+ahead_speed*ahead_speed/9.6)
 			if b.kind!=CAR:continue
 			var d:=b.pos-a.pos
 			var gap:=b.s-a.s if a.line==b.line else d.dot(a.dir)
@@ -468,7 +556,11 @@ func _react(a:Person):
 			desired_stop=minf(desired_stop,free+other*other/10.15)
 			aim=minf(aim,maxf(.0,other+(free-a.speed*.52)*.73))
 		elif k==BIKE:
-			if b.kind==CAR:continue
+			if b.kind==CAR:
+				var near:=b.pos-a.pos
+				if near.dot(a.dir)>0. and absf(near.cross(a.dir))<1.57 and near.length_squared()<225.:
+					desired_stop=minf(desired_stop,near.dot(a.dir)-b.length-1.591)
+				continue
 			var d:=b.pos-a.pos
 			var gap:=d.dot(a.dir)
 			if gap>.01 and gap<12. and absf(a.dir.cross(d))<.79:
@@ -488,7 +580,9 @@ func _advance(dt:float):
 	age+=dt
 	flow_sound=move_toward(flow_sound,.0,dt*1.73)
 	for a:Person in active:
-		if a.kind==MARKET:continue
+		if a.out:continue
+		if game.state=="play" and game.street and game.street.advance_person(a,dt):continue
+		if a.kind==MARKET or a.detached or a.stopped or a.unseated:continue
 		a.time_react-=dt
 		if a.time_react<=.0:
 			_react(a)
@@ -522,31 +616,135 @@ func _advance(dt:float):
 				a.speed=.0
 				a.goal=.0
 			else:
-				a.out=true
+				if a.distance<65. and game.state=="play":
+					a.s=clampf(a.s,.066,a.line.length-.066)
+					if not _continue_road(a):
+						a.stopped=true
+						a.speed=.0
+						a.goal=.0
+						a.target_brake=true
+				else:a.out=true
 				continue
-		if k==BIKE:a.phase=wrapf(a.phase+m*1.186,.0,TAU)
 		if m>.00001:
-			a.pos=a.line.point(a.s)
-			a.dir=a.line.tangent(a.s,1.35 if k==CAR else .467)*a.sign0
+			var candidate:=a.line.point(a.s)
+			var direction:=a.line.tangent(a.s,1.35 if k==CAR else .467)*a.sign0
+			if k==CAR and not a.drift.is_zero_approx():
+				var drift:Vector2=a.drift.move_toward(Vector2.ZERO,dt*minf(.942,.155+a.speed*.166))
+				var spec:=Fleet.specs(a.mode)
+				if not game.ground.vehicle_clear(candidate+drift,direction,true,spec[0],spec[1]):
+					a.s-=m*a.sign0
+					metres-=m
+					a.speed=.0
+					a.goal=.0
+					a.target_brake=true
+					continue
+				candidate+=drift
+			if k==FOOT:
+				a.offset=move_toward(a.offset,a.sidestep,dt*.923)
+				if a.offset>.0:
+					var step_to:=candidate+Vector2(-direction.y,direction.x)*a.offset
+					if game.ground.clear(step_to,.299):candidate=step_to
+					else:a.offset=.0
+			# On the visible part of a street a lane is an intended trajectory.
+			# A vehicle, a rider or a person already occupying it has priority.
+			if game.state=="play" and a.distance<68. and game.street.occupied(a,candidate,direction):
+				a.s-=m*a.sign0
+				metres-=m
+				a.stalled+=dt
+				a.goal=.0
+				a.speed=.0
+				a.target_brake=true
+				if k==FOOT and a.stalled>.25:
+					a.sign0*=-1.
+					a.dir*=-1.
+					a.stalled=.0
+					a.offset=.0
+				continue
+			a.stalled=.0
+			if k==CAR and not a.drift.is_zero_approx():a.drift=candidate-a.line.point(a.s)
+			if k==BIKE:a.phase=wrapf(a.phase+m*1.186,.0,TAU)
+			a.pos=candidate
+			a.dir=direction
 
 func physics(dt:float):
 	if not initialized:return
 	_advance(dt)
 
-func _overlap(a:Person)->float:
-	if not game.actor.visible or a.distance>24.:return 1.
-	var off:Vector2=game.actor.p-a.pos
-	var actor_half:=.33
-	var actor_width:=.29
-	if game.actor.active>=0:
-		var v=game.actor.rides[game.actor.active]
-		var wd:=.94 if v.car else .375
-		var extent:=1.33 if v.car else .65
-		actor_half=wd+extent*absf(v.forward().dot(a.dir))
-		actor_width=wd+extent*absf(v.forward().cross(a.dir))
-	var sx:=absf(off.dot(a.dir))-a.length-actor_half
-	var sy:float=absf(off.cross(a.dir))-[.93,.378,.28,.28][a.kind]-actor_width
-	return smoothstep(-.25,.18,maxf(sx,sy))
+# Continue a visible car into a connected lane when a strip ends. If no
+# lane exists the vehicle comes to a stop, remaining solid and available.
+func _continue_road(a:Person)->bool:
+	var cell:=Terrain.index(a.pos,128.)
+	var best:=6.4
+	var line2:Strip
+	for x in range(-1,2):
+		for z in range(-1,2):
+			for row in cells.get(Terrain.tag(cell+Vector2i(x,z)),[]):
+				if int(lines[row[0]][0])!=a.kind or int(row[0])==a.line.id:continue
+				var alt:=_get_line(int(row[0]))
+				var gap:=alt.points[0].distance_to(a.pos)
+				if gap>2.3 or alt.length<4.:continue
+				var alignment:=a.dir.dot(alt.tangent(0.))
+				var score:=gap+(1.-alignment)*2.
+				if alignment<-.16 or score>=best:continue
+				best=score
+				line2=alt
+	if line2==null:return false
+	if game.street.occupied(a,line2.point(.08),line2.tangent(.08)):return false
+	a.line=line2
+	a.s=.08
+	a.drift=Vector2.ZERO
+	a.amber=-1
+	a.time_react=.0
+	return true
+
+func nearest_vehicle(q:Vector2,maximum:=3.4)->Dictionary:
+	var item:={}
+	for a:Person in active:
+		if a.out or a.kind>BIKE or a.pos.distance_squared_to(q)>54.:continue
+		var spec:=Fleet.specs(a.mode)
+		var dist:=Fleet.capsule_distance(q,a.pos,a.dir,spec[1])-float(spec[0])
+		if dist>=maximum:continue
+		maximum=dist
+		item={"kind":a.mode,"p":a.pos,"d":a.dir,"dist":dist,"paint":a.paint,"vehicle":a,"speed":a.speed,"spin":a.spin,"phase":a.phase}
+	return item
+
+func vacate(a:Person,leave_body:=false):
+	if a.out:return
+	if not a.unseated and crowd:
+		var side:=Vector2(-a.dir.y,a.dir.x)
+		var width:=float(Fleet.specs(a.mode)[0])+.61
+		if side.dot(game.actor.previous_pos-a.pos)<0.:side=-side
+		for offset in [side*width,-side*width,-a.dir*(a.length+1.)]:
+			var dest:Vector2=a.pos+offset
+			if not game.ground.clear(dest,.335):continue
+			_place(FOOT,null,0.,1.,dest,-side)
+			var walker:Person=active.back()
+			walker.flee=3.5
+			walker.freeze=.34
+			if a.kind==BIKE:
+				# The dismounted rider keeps their outfit and proportions.
+				var old=walker.driver
+				var bike=a.driver
+				old.reparent(a.root,false)
+				bike.reparent(walker.root,false)
+				walker.driver=bike
+				a.driver=old
+				walker.meshes=walker.root.find_children("*","MeshInstance3D",true,false)
+				a.meshes=a.root.find_children("*","MeshInstance3D",true,false)
+				walker.driver.visible=true
+				walker.alpha(1.)
+			if leave_body:
+				walker.knock=2.37
+				walker.hurt=.51
+			break
+	a.unseated=true
+	if a.driver:a.driver.visible=false
+	a.speed=0.
+	a.goal=0.
+	a.stopped=true
+	if not leave_body:
+		a.out=true
+		a.root.visible=false
 
 func _pose(a:Person,dt:float):
 	a.local_age+=dt
@@ -555,16 +753,13 @@ func _pose(a:Person,dt:float):
 	var k:=a.kind
 	if distance>RADIUS[level][k]+24.:a.out=true
 	var alpha:=1.-smoothstep(RADIUS[level][k]-9.,RADIUS[level][k]+23.,distance)
-	if k<=BIKE:
-		alpha*=smoothstep(.5,11. if k==CAR else 4.52,a.line.length-a.s)
-	if not warmup:alpha*=smoothstep(.0,.542,a.local_age)
-	if distance<24.:alpha*=_overlap(a)
+	if distance>56. and not warmup:alpha*=smoothstep(.0,.429,a.local_age)
 	if a.out:alpha=0.
 	a.alpha(alpha)
 	if not a.root.visible:return
 	var heading:=atan2(a.dir.x,a.dir.y)
 	var curr:=a.root.rotation.y
-	if k!=MARKET:
+	if k!=MARKET or a.pos.distance_squared_to(a.home)>.0001 or a.brawl>.0 or a.hurt>.0:
 		var h:float=game.ground.height(a.pos)+.014
 		a.y=lerpf(a.y,h,1.-exp(-dt*(31. if k<=BIKE else 18.)))
 		a.root.position=Vector3(a.pos.x,a.y,a.pos.y)
@@ -573,6 +768,10 @@ func _pose(a:Person,dt:float):
 			var q:=a.dir*1.32
 			pitch=atan2(Terrain.bridge(a.pos-q)-Terrain.bridge(a.pos+q),2.64)
 		a.root.rotation=Vector3(pitch,lerp_angle(curr,heading,1.-exp(-dt*(21. if k==CAR else 7.1))),.0)
+	if k==BIKE:
+		a.spin=wrapf(a.spin+dt*a.speed/a.radius,-PI,PI)
+		for j in a.wheels.size():a.wheels[j].rotation.x=a.phase if j==2 else a.spin
+		if a.unseated:return
 	if k==CAR:
 		a.spin=wrapf(a.spin+dt*a.speed/a.radius,-PI,PI)
 		for axle in a.wheels:
@@ -588,7 +787,19 @@ func _pose(a:Person,dt:float):
 	var delta:=minf(a.skip,.16)
 	a.skip=0.
 	if k==BIKE:
-		a.driver.ride(delta,clampf(angle_difference(heading,curr),-.32,.32),a.speed,a.mode=="cycle",a.phase)
+		a.driver.ride(delta,clampf(angle_difference(heading,curr),-.32,.32),a.speed,a.mode=="cycle",a.phase,a.mode=="moped")
+	elif a.knock>.0 or a.hurt>.0 or a.strike>.0 or a.brawl>.0 or a.flee>.0 or a.driver.rotation.x!=.0:
+		a.driver.stand(delta,0. if a.knock>.0 else a.speed,.0,false,.0,.0)
+		var down:=smoothstep(.0,.35,a.knock)*smoothstep(.0,.28,3.6-a.knock)
+		a.driver.rotation.x=-1.49*down
+		a.driver.position.y=.23*down
+		if a.hurt>.0:a.driver.stagger(a.hurt)
+		elif a.strike>.0:a.driver.fight(a.strike,1. if a.key%2 else -1.)
+	elif a.on_shift:
+		var sep:float=game.actor.p.distance_to(a.pos)
+		a.driver.greeting=move_toward(a.driver.greeting,1. if sep>4. and sep<32. else 0.,delta*3.08)
+		a.driver.reaching=move_toward(a.driver.reaching,1. if sep<4. else 0.,delta*3.9)
+		a.driver.stand(delta,a.speed,.0,false,.0,.0)
 	elif k==MARKET and a.vendor:
 		a.driver.tend(delta)
 	else:

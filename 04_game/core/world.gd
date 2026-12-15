@@ -10,7 +10,9 @@ var material_list := []
 var models := {}
 var placed := {}
 var parking_groups := {}
-const PARKED = ["commuter","estate","wagon","mini"]
+const Fleet=preload("res://core/fleet.gd")
+const PARKED=Fleet.PARKED
+var taken:={}
 var in_flight := {}
 var wanted := {}
 var texture_level := 1.
@@ -41,7 +43,7 @@ func setup(mats: Array):
 		for key in assets.index:
 			var decoded := Pack.decode_cell(assets.read(key))
 			models[key] = Pack.create_mesh(decoded[0],material_list)
-	for base in ["land","houses","streets","trees","alleys","district","landmarks","extras"]:
+	for base in ["land","houses","streets","trees","alleys","district","landmarks","extras","quarter","northhomes","southhomes"]:
 		var path:String = SHARED+base+".yc"
 		if not FileAccess.file_exists(path):
 			continue
@@ -137,11 +139,15 @@ func _prepare(key: String) -> Array:
 		var groups:={}
 		for i in range(0,data.size(),16):
 			var centre0:=Vector2i(floori(data[i+3]/64.),floori(data[i+11]/64.))
-			var buf:PackedFloat32Array=groups.get(centre0,PackedFloat32Array())
+			var brand:=Fleet.real_model(kind,Vector2(data[i+3],data[i+11]))
+			if not groups.has(brand):groups[brand]={}
+			var group:Dictionary=groups[brand]
+			var buf:PackedFloat32Array=group.get(centre0,PackedFloat32Array())
 			buf.append_array(data.slice(i,i+16))
-			groups[centre0]=buf
-		for centre0 in groups:
-			parking.append([kind,groups[centre0],Vector2(centre0)*64.+Vector2(32.,32.)])
+			group[centre0]=buf
+		for brand in groups:
+			for centre0 in groups[brand]:
+				parking.append([brand,groups[brand][centre0],Vector2(centre0)*64.+Vector2(32.,32.)])
 	return [all_batches,all_items,parking]
 
 func model(name_: String, parent: Node3D, at:=Vector3.ZERO) -> MeshInstance3D:
@@ -198,14 +204,16 @@ func _attach(key: String,payload: Array):
 		for info in payload[2]:
 			var kind:String=info[0]
 			var low:String="parked_lod_"+kind
-			if not models.has(low):low=kind
+			if not models.has(low):low="parked_lod_commuter" if kind in Fleet.MAKES else kind
 			var near:bool=centre.distance_to(info[2])<125.*texture_level
 			var node:=instance_set(chunk,kind if near else low,info[1],true)
 			if node:
 				# Detail is smaller than one pixel in nearly all distant
 				# planar reflections. The roadside body remains visible.
 				node.layers=4 if near else 1
-				parking.append([info[2],node,kind,low,near])
+				var row:=[info[2],node,kind,low,near,info[1]]
+				parking.append(row)
+				if not taken.is_empty():_update_lot(row)
 		parking_groups[key]=parking
 	placed[key]=chunk
 	add_child(chunk)
@@ -289,3 +297,38 @@ func upload(budget_usec:=2850):
 			_attach(k,cell[1])
 			max_attach_ms=max(max_attach_ms,float(Time.get_ticks_usec()-a)*.001)
 		if Time.get_ticks_usec()-start>budget_usec:break
+
+func _update_lot(row:Array):
+	var data:PackedFloat32Array=row[5]
+	var m:MultiMesh=row[1].multimesh
+	m.buffer=data
+	for i in range(0,data.size(),16):
+		if taken.has(Fleet.key(Vector2(data[i+3],data[i+11]))):
+			m.set_instance_transform(i>>4,Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3(0.,-350.,0.)))
+
+func sync_parking(where:=Vector2.INF):
+	for lots in parking_groups.values():
+		for row in lots:
+			if where.is_finite() and where.distance_squared_to(row[0])>2210.:continue
+			_update_lot(row)
+
+func nearest_vehicle(point:Vector2,maximum:=3.65)->Dictionary:
+	var best:={}
+	for lots in parking_groups.values():
+		for row in lots:
+			if point.distance_squared_to(row[0])>2850.:continue
+			var model:String=row[2]
+			var data:PackedFloat32Array=row[5]
+			var spec:=Fleet.specs(model)
+			for i in range(0,data.size(),16):
+				var pos:=Vector2(data[i+3],data[i+11])
+				if pos.distance_squared_to(point)>45.:continue
+				var key:=Fleet.key(pos)
+				if taken.has(key):continue
+				var fwd:=Vector2(data[i+2],data[i+10]).normalized()
+				var distance:=Fleet.capsule_distance(point,pos,fwd,spec[1])-float(spec[0])
+				if distance>=maximum:continue
+				var paint:=Color(data[i+12],data[i+13],data[i+14])
+				maximum=distance
+				best={"kind":model,"p":pos,"d":fwd,"dist":distance,"paint":paint,"key":key,"speed":0.}
+	return best

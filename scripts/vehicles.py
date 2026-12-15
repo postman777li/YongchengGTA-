@@ -1,5 +1,5 @@
 """Original four-door, roadster, bicycles and step-through electric scooters.
-All controls reference measurements here. No real badges, registrations or logos."""
+All controls reference measurements here. Brand-specific lofts and grille geometry are built separately in marques.py."""
 from sculpt import *
 from props import sign
 RUBBER='252729'
@@ -16,7 +16,7 @@ SHINE=(12.,0.)
 WINDOW=(2.,0.)
 TAIL=(14.,0.)
 HEAD=(3.,2.15)
-def wheel(c,R=.335,w=.212,t=.089,detail=True,bike=False):
+def wheel(c,R=.335,w=.212,t=.089,detail=True,bike=False,wheel_type=''):
     m=c[0]
     a=(1.,0.,0.)
     N=34 if detail else 16
@@ -48,13 +48,16 @@ def wheel(c,R=.335,w=.212,t=.089,detail=True,bike=False):
             ring(m,(x+.006*sg,0,0),a,b*.88,.0035,'414647',STEEL,23,4)
             for t0 in angles(10):
                 m.beam((x,cos(t0)*b*.79,sin(t0)*b*.79),(x+.008*sg,cos(t0)*b*.79,sin(t0)*b*.79),.007,'333a39',sides=5)
-        num=6 if bike else 5
+        num={'benz':5,'bmw':5,'audi':10,'byd':7,'royce':20}.get(wheel_type,6 if bike else 5)
         for i,t0 in enumerate(angles(num)):
-            for side in (-1,1) if detail else (0,):
+            for side in (-1,1) if detail and wheel_type not in ('byd','royce','audi') else (0,):
                 vs=[]
                 for j,aa in enumerate([-.25,.25,.082,-.035]):
                     radius=.036 if j<2 else R-t-.001
-                    rad=t0+aa+(side*.17 if j>=2 else 0.)
+                    angle0={'benz':.058,'bmw':.167}.get(wheel_type,.17)
+                    bias={'byd':.174,'audi':.038,'bmw':.073,'royce':.012}.get(wheel_type,.0)
+                    ww={'royce':.498,'byd':1.55,'audi':.731,'benz':.861}.get(wheel_type,1.)
+                    rad=t0+aa*ww+(side*angle0+bias if j>=2 else .0)
                     vs.append((inner+sg*(.009 if j<2 else -.004),radius*cos(rad),radius*sin(rad)))
                 m.quad(*vs,normal,'a1a8a4' if bike else 'e3e4df',STEEL)
                 if detail:
@@ -291,18 +294,31 @@ def motorbike(bake):
     m.beam((0.,.744,-.742),(0.,.608,-.975),.022,TRIM,sides=6)
     m.box((0.,.638,-.989),.253,.14,.019,'565e60')
     sign(c,253,0.,.636,-1.001,.236,.113,.0,(0.,-1.))
-def cycles(bake):
+def cycles(bake,split=False):
     for step in (False,True):
         k='moped' if step else 'cycle'
-        c=bake.key(k);m=c[0]
+        c=bake.key(k+'_frame' if split else k);m=c[0]
         x0=.564 if step else .541
         R=.235 if step else .322
-        for z in (-x0,x0):
+        for anchor in (-x0,x0):
+            z=0. if split else anchor
+            R=.235 if step else .322
+            if split:
+                m=bake.key(k+'_wheel')[0] if anchor<0 else Cell()[0]
+                R0=R
+                # Use a temporary local mesh and recenter it on the axle below.
             ring(m,(0.,R,z),(1.,0.,0.),R-(.048 if step else .025),.048 if step else .025,RUBBER,sides=17,slices=5)
             ring(m,(.0,R,z),(1.,0.,0.),R-(.091 if step else .049),.019 if step else .013,ALLOY,STEEL,16,4)
             m.beam((-.085,R,z),(.085,R,z),.063 if step else .034,'686969',STEEL,8)
             for t in angles(6 if step else 8):
                 m.beam((.0,R,z),(.0,R+(R-.058)*sin(t),z+(R-.058)*cos(t)),.022 if step else .006,ALLOY,STEEL,4,cap=False)
+            if split:
+                if anchor<0:
+                    result=bake.key(k+'_wheel')
+                    old=result.ms.pop(0)
+                    shift_mesh(result[0],old,(0.,-R0,0.))
+                m=c[0]
+                z=anchor
             for sg in [-1.,1.]:
                 m.beam((sg*.067,R,z),(sg*.034,.741,.395 if z>0 else -.273),.019,'fbfcfa',SHINE,5)
             radial(m,(0.,R,z),(1.,0.,0.),[(-.073,R+.016),(0.,R+.046),(.073,R+.016)],'838b8b' if step else 'c7cdcf',STEEL,7,True,.24,2.357)
@@ -329,9 +345,15 @@ def cycles(bake):
             tube(m,[(0.,.254,-.087),(0.,.315,.081),(0.,.677,.422)],.028,'ffffff',SHINE,6)
             m.beam((0.,.666,-.184),(0.,.699,.397),.022,'ffffff',SHINE,6)
             ring(m,(-.07,.302,-.079),(1.,0.,0.),.091,.012,TRIM,sides=10,slices=4)
+            if split:m=bake.key('crank')[0]
             for sg in [-1,1]:
                 m.beam((sg*.069,.306,-.079),(sg*.088,.306+sg*.144,-.079),.016,TRIM,sides=5)
                 m.box((sg*.125,.306+sg*.144,-.079),.113,.024,.081,TRIM)
+            if split:
+                crank=bake.key('crank')
+                old=crank.ms.pop(0)
+                shift_mesh(crank[0],old,(0.,-.306,.079))
+                m=c[0]
             m.box((0.,.723,-.529),.18,.024,.312,ALLOY,STEEL)
         m.box((0.,.793,.604),.321,.144,.26,'4b5152',(6.,7.))
         m.box((0.,.872,.604),.337,.018,.287,TRIM)
@@ -340,4 +362,5 @@ def assets(bake):
     sedan(bake)
     motorbike(bake)
     cycles(bake)
+    cycles(bake,True)
 

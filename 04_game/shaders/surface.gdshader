@@ -3,6 +3,8 @@ render_mode diffuse_burley,specular_schlick_ggx;
 #include "res://shaders/shared.gdshaderinc"
 #include "res://shaders/bounce.gdshaderinc"
 
+uniform float downpour=0.;
+uniform vec4 hero_pool=vec4(50000.,50000.,.0,1.);
 uniform sampler2D street:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D aged:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D street_normal:hint_normal,filter_linear_mipmap,repeat_enable;
@@ -126,6 +128,34 @@ void fragment(){
     float pavement=ix==0||ix==9?1.:.82;
     vec3 reflected=mix(vec3(.469,.237,.096),vec3(.822,.468,.196),smoothstep(10.,47.,dist));
     EMISSION=pooled*reflected*(.076+.59*color)*pavement;
+    if(downpour>.01 && wn.y>.62 && (ix==0 || ix==1 || ix==2 || ix==6 || ix==9 || ix==10)){
+        vec3 view=normalize(CAMERA_POSITION_WORLD-wp);
+        vec2 p=wp.xz;
+        float ripple=noise2(p*vec2(5.,39.)+TIME*.61);
+        float spread=noise2(p*.818)*.39+noise2(p*vec2(3.1,1.4))*.42+ripple*.09;
+        float pool=smoothstep(.32,.64,spread)*downpour;
+        float wet=downpour*(.57+.43*pool);
+        float fr=pow(1.-abs(dot(wn,view)),2.);
+        spec=mix(spec,.81,wet);
+        rough=mix(rough,.127+.115*ripple,wet);
+        color*=1.-wet*.595;
+        vec3 n1=normalize(wn+vec3(nn.x*.28,.0,nn.y*.28)+vec3(ripple-.48,.0,spread-.4)*.052);
+        NORMAL=normalize((VIEW_MATRIX*vec4(n1,0.)).xyz);
+        vec3 blur=sky_glass(n1,view,.79);
+        EMISSION+=blur*fr*(.19+.71*pool);
+        vec2 delta=p-hero_pool.xy;
+        if(dot(delta,delta)<120.) {
+            vec2 axis=hero_pool.zw;
+            vec2 lf=vec2(dot(delta,axis),dot(delta,vec2(axis.y,-axis.x)));
+            float streak=exp(-pow(abs(abs(lf.y)-.63),2.)*8.)*(.42+.58*ripple);
+            float head=streak*exp(-abs(lf.x-3.38)*.53)*smoothstep(2.36,2.7,lf.x);
+            float tail=streak*exp(-abs(lf.x+2.82)*1.02)*smoothstep(2.34,2.71,-lf.x);
+            EMISSION+=head*vec3(.42,.52,.59)+tail*vec3(.59,.041,.019);
+            float shadow=(1.-smoothstep(.68,1.12,abs(lf.y)))*(1.-smoothstep(1.77,2.61,abs(lf.x)));
+            color*=1.-shadow*.74;
+            EMISSION*=1.-shadow*.91;
+        }
+    }
     ALBEDO=color;
     SPECULAR=spec;
     ROUGHNESS=rough;

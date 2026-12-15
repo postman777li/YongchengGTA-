@@ -151,7 +151,9 @@ def run():
     buildings=STRtree([b['g'] for b in w['buildings']])
     from garden_layout import reservation
     import cbd_site
-    keep_clear=sh.union_all([reservation(),cbd_site.RESERVE])
+    from avenue_plan import sanctuary
+    own=sanctuary(w); sh.prepare(own)
+    keep_clear=sh.union_all([reservation(),cbd_site.RESERVE,own])
     for a in [asphalt,bed,water,LIMIT,PARK,PLAZA]:sh.prepare(a)
     taken=defaultdict(list)
     rng=random.Random(2333)
@@ -177,7 +179,7 @@ def run():
         if nearpoint(p,STADIUM,102.) and not road:return False
         if asphalt.covers(g) or water.covers(g) or (not road and bed.covers(g)):return False
         if not check(p,size*1.37):return False
-        if not road and keep_clear.intersects(g):return False
+        if own.intersects(g) or (not road and keep_clear.intersects(g)):return False
         if need_check and len(buildings.query(g,predicate='dwithin',distance=.89*size)):return False
         if not LIMIT.covers(g):return False
         if PARK.contains(g) or PLAZA.contains(g) or -166< p[0]<-60 and -1850<p[1]<-1720:return False

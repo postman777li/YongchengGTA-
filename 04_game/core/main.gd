@@ -23,7 +23,11 @@ var camera:Camera3D
 var river_view
 var ui
 var citylife
+var street=preload("res://core/street.gd").new()
+var bank=preload("res://core/night_shift.gd").new()
+var title_shot
 var state:="startup"
+var elapsed_pad:=.0
 var screen_return:="title"
 var from_title:=false
 var percent:=.0
@@ -44,6 +48,7 @@ var light_queue:=.0
 var nearest_sounds:=Vector3.ZERO
 var encounters:=[]
 var pending_jump:=false
+var arrival_name:=""
 var pos_hint:=0.
 var photo_mode:=Transform3D.IDENTITY
 var photo_angle:=Vector2.ZERO
@@ -165,6 +170,11 @@ func _boot():
 		citylife=load("res://core/life.gd").new()
 		add_child(citylife)
 		citylife.setup(self)
+	title_shot=preload("res://core/title_shot.gd").new()
+	add_child(title_shot)
+	title_shot.setup(self)
+	street.setup(self)
+	bank.g=self
 	percent=.5
 	change_slide(0)
 	if qa_enabled and ResourceLoader.exists("res://tests/validation.gd"):
@@ -183,6 +193,7 @@ func _notification(what):
 
 func enter_state(value:String):
 	state=value
+	if actor:actor.guard=false
 	scene_age=.0
 	pending_jump=false
 	var captured:bool=value in ["play","photo"]
@@ -258,7 +269,7 @@ func _queue_save():
 func manual_save(show:=true)->bool:
 	if not can_save or saving or not live_ready:return false
 	saving=true
-	var extra:Dictionary={"seconds":playtime,"encounters":encounters,"photos":photo_count,"outings":outings.stats.duplicate(true)}
+	var extra:Dictionary={"street":street.stats(),"seconds":playtime,"encounters":encounters,"photos":photo_count,"outings":outings.stats.duplicate(true)}
 	var ok:bool=store.save(actor,nav,light.target,extra)
 	if ok:
 		last_save=0.
@@ -303,6 +314,11 @@ func _arrived(i:int):
 		if actor.active>=0:actor.rides[actor.active].cruise=false
 
 func change_slide(id:int):
+	if id==0 and title_shot:
+		title_shot.set_view()
+		light_queue=.0
+		return
+	if title_shot:title_shot.stop()
 	intro_index=id
 	intro_clock=.0
 	var point:Vector3=SLIDES[id][0]
@@ -315,6 +331,9 @@ func change_slide(id:int):
 	light_queue=0.
 
 func showcase(dt:float):
+	if title_shot and title_shot.active:
+		title_shot.step(dt)
+		return
 	intro_clock+=dt
 	var s:Array=SLIDES[intro_index]
 	var phase:=clampf(intro_clock/18.,.0,1.)
@@ -326,7 +345,11 @@ func showcase(dt:float):
 		black=1.
 		change_slide((intro_index+1)%SLIDES.size())
 
-func begin_play(place:=-1,loadgame:=true):
+func begin_play(place:=-1,loadgame:=true,landing:=Vector2.INF,look:=.0,place_name:=""):
+	arrival_name=place_name
+	if title_shot:title_shot.stop()
+	if bank.stage!=0:bank.fail()
+	street.arrival()
 	outings.cancel()
 	ui.flash_time=0.
 	enter_state("traveling")
@@ -338,9 +361,7 @@ func begin_play(place:=-1,loadgame:=true):
 	pilot.active=false
 	if citylife:citylife.clear_area()
 	if not can_save:
-		for ride in actor.rides:
-			ride.park()
-			ride.place(ride.spawn,ride.start_yaw)
+		actor.reset_fleet()
 		nav.visits=[]
 		nav.show_way=true
 		elapsed=.0
@@ -362,6 +383,7 @@ func begin_play(place:=-1,loadgame:=true):
 				ui.announce("一份存档未通过校验，已读取上一次的有效记录")
 			setup_time(clampf(data.get("time",.0),.0,1.))
 			var extra:Dictionary=data.get("extra",{})
+			if extra.get("street") is Dictionary:street.restore(extra.street)
 			encounters=extra.get("encounters",[]).duplicate()
 			if extra.get("outings") is Dictionary:outings.reset_stats(extra.outings)
 			photo_count=int(extra.get("photos",0))
@@ -376,6 +398,9 @@ func begin_play(place:=-1,loadgame:=true):
 		ui.sel=place
 		nav.chosen=place
 		actor.district=place
+	if landing.is_finite():
+		nav.cancel()
+		actor.arrive(landing,look)
 	actor.animate(.0,light.dusk)
 	can_save=true
 	from_title=false
@@ -389,6 +414,7 @@ func begin_play(place:=-1,loadgame:=true):
 	_select_lamps(Vector2(camera.position.x,camera.position.z))
 
 func act_reset():
+	street.restore({})
 	outings.reset_stats({})
 	actor.travelled=.0
 	actor.driven=.0
@@ -401,6 +427,7 @@ func act_reset():
 	encounters=[]
 
 func to_title():
+	if bank.stage!=0:bank.fail(false)
 	outings.cancel()
 	manual_save(false)
 	can_save=false
@@ -417,7 +444,7 @@ func open_map(start:bool):
 
 func game_action(cmd:String):
 	if cmd=="":return
-	if audio0:_effect("click")
+	if audio0:_effect("ui_exit" if cmd=="back" else "click")
 	if cmd=="quit":
 		finish()
 		return
@@ -427,6 +454,9 @@ func game_action(cmd:String):
 	match cmd:
 		"start":begin_play(-1,true)
 		"resume":enter_state("play")
+		"night":
+			enter_state("play")
+			bank.enter()
 		"choose":open_map(true)
 		"title":to_title()
 		"map":open_map(false)
@@ -471,6 +501,14 @@ func game_action(cmd:String):
 
 func _input(event):
 	if not ui:return
+	if input_pad(event):return
+	if state=="bank":
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode==KEY_ESCAPE:bank.fail()
+			elif event.keycode in [KEY_SPACE,KEY_ENTER,KEY_E]:bank.action()
+		elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:bank.action()
+		return
+	if state=="map" and ui.dest.intercept(event):return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key:int=event.keycode
 		if key==KEY_F11 and live_ready:
@@ -496,12 +534,21 @@ func _input(event):
 				KEY_SPACE,KEY_ENTER:snapshot()
 			return
 		if state=="play":
+			if street.recover>0.:return
 			match key:
 				KEY_M:open_map(false)
 				KEY_B:game_action("journal")
 				KEY_P:start_photo()
 				KEY_F:
-					if actor.interact():pilot.active=false
+					if street.use():pilot.active=false
+				KEY_E:street.strike()
+				KEY_K:bank.enter()
+				KEY_Y:
+					title_shot.weather_on(not title_shot.weather)
+					ui.announce("阵雨" if title_shot.weather else "雨停了")
+				KEY_U:street.buy()
+				KEY_L:street.paintwork()
+				KEY_I:outings.shift_key()
 				KEY_V,KEY_C:
 					actor.first_person=not actor.first_person
 					actor.cam_ready=false
@@ -520,7 +567,7 @@ func _input(event):
 				KEY_1,KEY_2:
 					if actor.active<0:outings.cancel()
 					var n:=1 if key==KEY_2 else 0
-					if actor.find_parking(n):nav.attach_pin(actor.rides[n].p,actor.p,"轿车" if n==1 else "摩托",n)
+					if actor.find_parking(n):nav.attach_pin(actor.rides[n].p,actor.p,actor.rides[n].title(),n)
 					elif actor.active>=0:ui.announce("请先停车下车")
 				KEY_F1:
 					screen_return="play"
@@ -539,6 +586,10 @@ func _input(event):
 						ui.announce("定速巡航已开启，方向仍由你控制" if v.cruise else "定速巡航已关闭")
 			return
 	if state in ["play","photo"]:
+		if event is InputEventMouseButton and state=="play":
+			if event.button_index==MOUSE_BUTTON_LEFT and event.pressed:street.strike()
+			if event.button_index==MOUSE_BUTTON_RIGHT:
+				actor.guard=event.pressed and actor.active<0 and not actor.swimming
 		if event is InputEventMouseMotion and not qa_enabled:
 			if state=="play":
 				actor.rotate_camera(event.relative)
@@ -616,7 +667,15 @@ func inspect_nearby():
 		_effect("horn")
 		return
 	if event_id<0:
-		ui.announce("走近地标、早餐摊或说明牌，按 Q 了解街景")
+		ui.status.update_address()
+		if not ui.status.around.is_empty():
+			var site:Dictionary=ui.status.around
+			ui.location(site.name,nav.active_road)
+			ui.announce(site.desc+("    ·    楼群约 "+str(site.levels)+" 层" if site.has("levels") else ""))
+			ui.flash_time=5.82
+			_effect("ding")
+			return
+		ui.announce("走近学校、小区、商场或地标，按 Q 查看地点信息")
 		return
 	var item0:Array=ground.guide.event[event_id]
 	if not item0[0] in encounters:
@@ -716,12 +775,24 @@ func _controls()->Vector2:
 	return out
 
 func _physics_process(dt:float):
-	if not live_ready or state!="play" or stopping:return
+	if not live_ready or stopping:return
+	if state=="bank":
+		bank.step(dt,Vector2.ZERO if qa_enabled else _controls())
+		return
+	if state!="play":return
 	var test_begin:=Time.get_ticks_usec() if qa else 0
 	var controls:=_controls() if not qa_enabled else Vector2.ZERO
 	var sport:=Input.is_key_pressed(KEY_SHIFT) if not qa_enabled else false
 	var brake:=Input.is_key_pressed(KEY_SPACE) if not qa_enabled else false
 	actor.look_back=Input.is_key_pressed(KEY_TAB) and not qa_enabled
+	if not qa_enabled and not Input.get_connected_joypads().is_empty():
+		var pad:=Input.get_connected_joypads()[0]
+		var rt:=Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_RIGHT)
+		var lt:=Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_LEFT)
+		sport=sport or rt>.66
+		if actor.active>=0:
+			if absf(rt-lt)>.13:controls.y=rt-lt
+			brake=brake or Input.is_joy_button_pressed(pad,JOY_BUTTON_A)
 	if qa and qa.has_method("control"):
 		var commands=qa.control(dt)
 		controls=commands[0]
@@ -740,6 +811,9 @@ func _physics_process(dt:float):
 			elif actor.p.distance_to(nav.point)>33.:ui.announce("车辆已靠近目的地，按 F 下车步行")
 	if citylife:citylife.physics(dt)
 	actor.step(dt,controls,sport,brake,pending_jump)
+	street.tick(dt)
+	bank.street_step(dt)
+	if state!="play":return
 	pending_jump=false
 	nav.keep_driving=pilot.active or not outings.mode.is_empty()
 	nav.update(dt,actor.p,actor.face,actor.active>=0)
@@ -761,6 +835,7 @@ func _process(delta:float):
 	var dt:=minf(.067,delta)
 	frame_ms=lerpf(frame_ms,delta*1000.,.08)
 	scene_age+=dt
+	elapsed_pad=maxf(.0,elapsed_pad-dt)
 	if live_ready:
 		var loading:bool=state in ["startup","traveling"]
 		stream.upload(17300 if loading else 2490)
@@ -775,11 +850,13 @@ func _process(delta:float):
 				else:
 					enter_state("play")
 					black=.57
-					ui.location(nav.points[ui.sel].name if actor.p.distance_to(Navigation.loc(nav.points[ui.sel].p))<100. else nav.region,nav.region+"    /    "+nav.active_road)
+					var heading:String=nav.points[ui.sel].name if actor.p.distance_to(Navigation.loc(nav.points[ui.sel].p))<100. else nav.region
+					ui.location(arrival_name if not arrival_name.is_empty() else heading,nav.region+"    /    "+nav.active_road)
 					_queue_save()
 		elif state=="title":showcase(dt)
 		else:black=move_toward(black,.0,dt*2.)
 		if state=="play":
+			if not qa_enabled:pad_look(dt)
 			if store.config.live_time:
 				day_phase=fposmod(day_phase+dt/960.,1.)
 				light.target=smoothstep(.32,.49,day_phase)*(1.-smoothstep(.79,.97,day_phase))
@@ -798,9 +875,46 @@ func _process(delta:float):
 				_select_lamps(Vector2(camera.position.x,camera.position.z))
 			if citylife:citylife.render(dt)
 			if river_view:river_view.refresh(dt)
+		audio0.raining=title_shot.weather
+		audio0.pursuit=street.heat>=1.
 		audio0.tick(dt,actor,light.dusk,state=="title",state!="play",nearest_sounds.x,nearest_sounds.y,nearest_sounds.z)
 	ui.tick(dt)
 	if qa:
 		qa.cpu_game_us+=Time.get_ticks_usec()-test_begin
 		qa.tick(dt)
 
+func input_pad(e:InputEvent)->bool:
+	if e is InputEventJoypadMotion and state!="play" and state!="bank":
+		if e.axis not in [JOY_AXIS_LEFT_Y,JOY_AXIS_LEFT_X]:return false
+		if absf(e.axis_value)>.71 and elapsed_pad<=0.:
+			var k:=KEY_DOWN if e.axis_value>.0 else KEY_UP
+			if e.axis==JOY_AXIS_LEFT_X:k=KEY_RIGHT if e.axis_value>.0 else KEY_LEFT
+			send_key(k)
+			elapsed_pad=.192
+		return true
+	if not e is InputEventJoypadButton:return false
+	ui.front.last_pad=true
+	var code:int=e.button_index
+	var button:Dictionary
+	if state=="play":
+		button={JOY_BUTTON_A:KEY_SPACE,JOY_BUTTON_B:KEY_E,JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_F,JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_BACK:KEY_M,JOY_BUTTON_LEFT_STICK:KEY_C,JOY_BUTTON_RIGHT_STICK:KEY_H,JOY_BUTTON_DPAD_UP:KEY_K,JOY_BUTTON_DPAD_LEFT:KEY_1,JOY_BUTTON_DPAD_RIGHT:KEY_2,JOY_BUTTON_DPAD_DOWN:KEY_B,JOY_BUTTON_RIGHT_SHOULDER:KEY_I if actor.active>=0 else KEY_E}
+		if code==JOY_BUTTON_LEFT_SHOULDER:
+			actor.guard=e.pressed and actor.active<0
+			return true
+	else:
+		button={JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN,JOY_BUTTON_DPAD_LEFT:KEY_LEFT,JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_Y:KEY_F,JOY_BUTTON_LEFT_SHOULDER:KEY_MINUS,JOY_BUTTON_RIGHT_SHOULDER:KEY_EQUAL}
+	if e.pressed and button.has(code):send_key(button[code])
+	return true
+
+func send_key(k:int):
+	var e:=InputEventKey.new()
+	e.keycode=k
+	e.physical_keycode=k
+	e.pressed=true
+	_input(e)
+
+func pad_look(dt:float):
+	var ids:=Input.get_connected_joypads()
+	if ids.is_empty():return
+	var v:=Vector2(Input.get_joy_axis(ids[0],JOY_AXIS_RIGHT_X),Input.get_joy_axis(ids[0],JOY_AXIS_RIGHT_Y))
+	if v.length()>.16:actor.rotate_camera(v*dt*890.)

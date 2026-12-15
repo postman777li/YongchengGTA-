@@ -1,8 +1,8 @@
 class_name CityAmbience
 extends Node
 
-const LOOPING=["city","stream","evening","green","stove","old_lane","nightfall","bike_loop","sedan_loop","tyre","rush"]
-const SINGLE={"switch":.18,"open":.36,"bump":.61,"start":.29,"ding":.175,"collect":.28,"click":.143,"bell":.163,"save":.147,"photo":.237,"horn":.28}
+const LOOPING=["city","stream","evening","green","stove","old_lane","nightfall","bike_loop","sedan_loop","tyre","rush","quiet_ev","rain_lane","chain","chase"]
+const SINGLE={"hover":.069,"ui_enter":.106,"ui_exit":.09,"ui_error":.143,"swing":.29,"thud":.48,"note_hit":.26,"note_miss":.29,"switch":.18,"open":.36,"bump":.61,"start":.29,"ding":.175,"collect":.28,"click":.143,"bell":.163,"save":.147,"photo":.237,"horn":.28}
 const RANDOM={"step":.318,"grass":.257,"land":.354,"jump":.172,"waterstep":.32,"splash":.428}
 var loops:={}
 var clips:={}
@@ -10,6 +10,7 @@ var channels:Array[AudioStreamPlayer]=[]
 var values:={}
 var next:=0
 var volume:=.6
+var raining:=false
 var music:=.51
 var loaded:=false
 var rpm:=.0
@@ -17,6 +18,7 @@ var water_time:=.0
 var cooldowns:={}
 var waiting:=.0
 var crowd_intensity:=.0
+var pursuit:=false
 
 func player()->AudioStreamPlayer:
 	var a:=AudioStreamPlayer.new()
@@ -83,7 +85,9 @@ func tick(dt:float,actor,dusk:float,menu:bool,pause:bool,stove:float,river:float
 	fade("stream",river*.236*world,fade0)
 	fade("stove",stove*.165*world,B)
 	fade("evening",dusk*.184*world,fade0)
-	var score:=music*(.586 if menu else (.437 if pause else .244))
+	var score:=music*(.481 if menu else (.337 if pause else (.031 if pursuit else .244)))
+	fade("rain_lane",.342 if menu else (.218 if raining and not pause else .0),B)
+	fade("chase",music*.51 if pursuit and not pause else .0,B)
 	fade("old_lane",score*(1.-dusk),fade0)
 	fade("nightfall",score*dusk,fade0)
 	var moving:bool=actor.active>=0 and not pause and not menu
@@ -98,8 +102,14 @@ func tick(dt:float,actor,dusk:float,menu:bool,pause:bool,stove:float,river:float
 		loops["sedan_loop" if car else "bike_loop"].pitch_scale=clampf(rpm,.46,2.76)
 	else:rpm=.735
 	var energy:=.118+.102*gas+.089*normal_speed
-	fade("sedan_loop",energy if moving and car else .0,B)
-	fade("bike_loop",energy if moving and not car else .0,B)
+	var model:String=actor.rides[actor.active].kind if moving else ""
+	var electric:bool=model in ["mini","byd","moped","runabout"]
+	fade("quiet_ev",(.021+.064*normal_speed+.033*gas) if electric else .0,B)
+	fade("chain",.112 if model=="cycle" and speed>.25 else .0,B)
+	if electric:loops["quiet_ev"].pitch_scale=clampf(.57+speed*.078,.5,2.4)
+	if model=="cycle":loops["chain"].pitch_scale=clampf(.41+speed*.186,.46,2.)
+	fade("sedan_loop",energy if moving and car and not electric else .0,B)
+	fade("bike_loop",energy if model=="roadster" else .0,B)
 	fade("tyre",normal_speed*.244,B)
 	fade("rush",normal_speed*normal_speed*(.146 if car else .276),B)
 	if not menu and not pause:

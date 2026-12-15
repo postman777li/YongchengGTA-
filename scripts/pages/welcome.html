@@ -20,45 +20,53 @@ footer{background:#102e31;color:#fcf6e7;padding:42px 0;margin-top:52px}footer p{
 dialog{padding:0;border:0;max-height:98vh;max-width:98vw;color:white;background:#0b1c1c}dialog::backdrop{background:#031114ee}dialog img{width:auto;max-width:96vw;max-height:86vh;object-fit:contain}dialog div{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px}dialog button{border:1px solid #ffffff88;margin-left:auto;padding:3px 17px}
 @media(max-width:810px){nav b{font-size:16px}nav a{font-size:13px}html{scroll-padding-top:68px}.start .wrap,.step,.manual,.keys,.glance{grid-template-columns:1fr}.manual{gap:22px}.glance{gap:15px}.glance h4{margin-top:10px}header section{min-height:410px}header img{object-position:55% center}.shade{background:linear-gradient(65deg,#08191cea,#07171510)}.start .wrap{padding:17px 0}.start article{padding:11px 0;border-right:none}.start i{font-size:32px}.start small{font-size:13px}main section{margin-top:48px;padding-bottom:15px}.head{display:block;margin-bottom:22px}.head .fine{margin-top:15px}.stops,.switches{gap:6px}.stops button,.switches button{padding:7px 9px;font-size:14px}.controls{padding-top:32px}.album{gap:19px 12px}}@media(max-width:490px){nav>div{gap:17px}nav b{font-size:15px;letter-spacing:0}.album{grid-template-columns:1fr}.key{font-size:14px}header .row{margin-top:31px}.manual code{font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{nav,.cta,button,.stops,.switches,dialog{display:none!important}html,body{background:white}header section{min-height:320px}.step[hidden],.keys[hidden]{display:grid}article,figure,.step,.key{break-inside:avoid}.step{margin:15px 0}main section{margin-top:30px}details:not([open]) p{display:block}}
+.lookup{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}.lookup input,.lookup select{font:inherit;color:var(--ink);border:1px solid #9bab9f;background:#fffdf6;padding:8px 12px;border-radius:2px}.lookup input{min-width:14em;width:40%}.lookup select{min-width:9em}.lookup input:focus-visible,.lookup select:focus-visible,#matches:focus-visible{outline:2px solid var(--orange)}#matches{max-height:402px;overflow:auto;border-block:1px solid #91a69d;scrollbar-color:#75918a var(--paper);overscroll-behavior:contain}#matches article{display:grid;grid-template-columns:52px 1fr 101px 1.85fr;gap:12px;align-items:center;padding:15px 12px 15px 3px;border-bottom:1px solid #15343721}#matches article[hidden]{display:none}#matches article:hover{background:#ebe8d9}#matches b{user-select:all}#matches span{color:var(--orange);font-size:14px}#matches em{font:14px 'Microsoft YaHei',sans-serif;color:var(--grey)}@media(max-width:810px){#matches article{grid-template-columns:30px auto minmax(65px,max-content);gap:4px 9px}#matches small{grid-column:2/4}#matches em,#matches span{font-size:13px}.lookup input{width:100%}}
 </style></head>
 <body id="home">
-<nav><div class="wrap"><b><span>永</span>漫游手册</b><a href="#route">第一趟</a><a href="#story">街巷手记</a><a href="#keys">按键</a><a href="#gallery">风景</a><a href="#save">存档与帮助</a></div></nav>
-<header><img id="mainshot" src="手册/W2_dusk.png" alt="傍晚的牌坊街南口，实机画面"><div class="shade"></div>
-<section class="wrap"><div><span class="kicker">HENAN　 /　 YONGCHENG　　·　　WINDOWS　@@VERSION@@</span><h1>永城</h1><h2>老城与新城</h2><p>从牌坊下出发，骑车过沱河，去新城兜一圈。</p></div>
-<div class="row"><a class="cta" href="#route">看第一趟怎么走　↓</a><button id="mode" class="mode">牌坊街南口　·　切到白天</button></div></section></header>
+<nav><div class="wrap"><b><span>永</span>漫游手册</b><a href="#route">第一趟</a><a href="#places">街区索引</a><a href="#story">街巷手记</a><a href="#keys">按键</a><a href="#gallery">风景</a><a href="#save">存档与帮助</a></div></nav>
+<header><img id="mainshot" src="手册/star_n.jpg" alt="夜色中的城市之星，实机画面"><div class="shade"></div>
+<section class="wrap"><div><span class="kicker">HENAN　 /　 YONGCHENG　　·　　WINDOWS　@@VERSION@@</span><h1>永城</h1><h2>老城与新城</h2><p>从体育馆出发，沿欧亚路去永城一高。</p></div>
+<div class="row"><a class="cta" href="#route">看第一趟怎么走　↓</a><button id="mode" class="mode">城市之星　·　切到白天</button></div></section></header>
 <div class="start"><div class="wrap">
 <article><i>01</i><div><b>先解压整个文件夹</b><small>已经打开解压后的目录就直接下一步。</small></div></article>
 <article><i>02</i><div><b>双击 Yongcheng.exe</b><small>同名 .pck 留在旁边，游戏可以离线运行。</small></div></article>
-<article><i>03</i><div><b>选「开始漫游」</b><small>首次从老城出发，也可在主菜单选择起点。</small></div></article></div></div>
+<article><i>03</i><div><b>选「选择地点」</b><small>搜「体育馆入口」，回车定位，按 F 出发。</small></div></article></div></div>
 <main class="wrap">
-<section id="route"><div class="head"><div><span class="kicker">01　/　沿路走</span><h2>从老城骑到新城</h2></div><p class="fine">@@TRIP@@ 实际用时会随车速和红绿灯变化。点击实机图可放大。</p></div>
+<section id="route"><div class="head"><div><span class="kicker">01　/　沿路走</span><h2>从体育馆到永城一高</h2></div><p class="fine">@@TRIP@@ 点击实机图可放大。</p></div>
 <div class="stops" aria-label="行程步骤"></div>
 @@STEPS@@
 <details open><summary>从东方大道还能开到哪儿？</summary><p>在雪枫路口东南角的默认车位坐上轿车，按 <kbd>M</kbd> 选择第 13 项「商务中心区 · 双塔」或第 14 项「沱滨南路 · 临水广场」，按 <kbd>Enter</kbd> 设为目的地，再按 <kbd>T</kbd> 辅助驾驶。停稳后按 <kbd>F</kbd> 下车，沿指引步行到广场。想游泳就选北岸的第 11 项「沱滨水岸」。</p></details>
 </section>
+<section id="places" class="controls">
+<div class="head"><div><span class="kicker">街区索引　/　@@COUNT@@ 条</span><h2>把地名带进游戏</h2></div><p class="fine">在游戏里按 <kbd>M</kbd> 打开地图，按 <kbd>/</kbd> 搜下面的名称。回车定位，按 <kbd>F</kbd> 到达。层数取自模型，含估算。部分街道只标了其中一段。</p></div>
+<div class="lookup"><input type="search" id="query" aria-label="街区名称或别名" placeholder="搜小区、学校、商场或街道"><select id="types" aria-label="地点分类"><option value="">全部类别</option>@@TYPES@@</select><span class="fine" id="amount" role="status" aria-live="polite"></span></div>
+<div id="matches" tabindex="0" role="region" aria-label="找到的地点">@@SITES@@</div>
+<p class="fine">同一处地方可能收录了多个入口。没有查到名字，也能在游戏地图里双击任意位置。右键可以设导航。</p>
+</section>
 <section id="story"><div class="head"><div><span class="kicker">02　/　街巷手记</span><h2>在街上多停一会儿</h2></div><p class="fine">按 <kbd>B</kbd> 翻开手记，用 <kbd>Tab</kbd> 换页。选活动会直接前往起点，完成记录保存在这台电脑上。</p></div>
 <div class="glance">
-<article><a class="zoom" href="手册/16_tower_card.jpg"><img loading="lazy" src="手册/16_tower_card.jpg" alt="路上见闻 · 崇法寺塔"></a><h4>找一找塔檐上的风铎</h4><p>从「路上见闻」选一个地方，设好指引，走近按 <kbd>Q</kbd> 记下见闻。一共 29 处。最后一页能找到双塔、扇形草阶和水边圆广场。</p></article>
-<article><a class="zoom" href="手册/17_activities.jpg"><img loading="lazy" src="手册/17_activities.jpg" alt="街头活动 · 早餐与环线"></a><h4>巷里送早饭</h4><p>到摊前按 <kbd>Q</kbd> 取两份薛湖牛肉水煎包，再到巷口和牌坊边交接。想比比车速，可以换摩托或轿车跑 3.62 公里计时环线，依次经过 12 个标记。</p></article>
-<article><a class="zoom" href="手册/18_album.jpg"><img loading="lazy" src="手册/18_album.jpg" alt="永城相册 · 在木栈道上拍照"></a><h4>把傍晚带回家</h4><p><kbd>P</kbd> 进入自由拍照，<kbd>N</kbd> 换天色，滚轮调焦，点左键保存原图。回到手记的「永城相册」可以翻看、放大，或直接打开本机文件夹。</p></article></div>
+<article><a class="zoom" href="手册/journal.jpg"><img loading="lazy" src="手册/journal.jpg" alt="路上见闻 · 街巷手记"></a><h4>找一找塔檐上的风铎</h4><p>从「路上见闻」选一个地方，设好指引，走近按 <kbd>Q</kbd> 记下见闻。一共 29 处。最后一页能找到双塔、扇形草阶和水边圆广场。</p></article>
+<article><a class="zoom" href="手册/outings.jpg"><img loading="lazy" src="手册/outings.jpg" alt="街头活动 · 早餐与环线"></a><h4>巷里送早饭</h4><p>到摊前按 <kbd>Q</kbd> 取两份薛湖牛肉水煎包，再到巷口和牌坊边交接。想比比车速，可以换摩托或轿车跑 3.62 公里计时环线，依次经过 12 个标记。</p></article>
+<article><a class="zoom" href="手册/gallery.jpg"><img loading="lazy" src="手册/gallery.jpg" alt="永城相册"></a><h4>把傍晚带回家</h4><p><kbd>P</kbd> 进入自由拍照，<kbd>N</kbd> 换天色，滚轮调焦，点左键保存原图。回到手记的「永城相册」可以翻看、放大，或直接打开本机文件夹。</p></article></div>
 </section>
 <section id="keys" class="controls"><span class="kicker">03　/　按键速查</span><h2>手边有这几颗键就够了</h2><div class="switches" aria-label="操作分类"></div>
 @@KEYS@@
 <p class="fine">游戏中随时按 <kbd>Esc</kbd> 暂停，或按 <kbd>F1</kbd> 看操作。键位失效时先点回游戏窗口，再切到英文输入。</p></section>
-<section id="gallery"><div class="head"><div><span class="kicker">04　/　沿途风景</span><h2>沿河，过桥，回家</h2></div><p class="fine">这些图片来自 Windows 游戏里的固定镜头。镜头高度和视角会与跟随人物行走时不同。</p></div>
+<section id="gallery"><div class="head"><div><span class="kicker">04　/　沿途风景</span><h2>沿河，过桥，回家</h2></div><p class="fine">下图来自本版 Windows 实机。点击图像放大，按 Esc 返回。</p></div>
 <div class="album">@@ALBUM@@</div></section>
 <section id="save" class="manual"><div><span class="kicker">05　/　常见问题</span><h2>下次从原地接着逛</h2><p>按 <kbd>F5</kbd> 手动保存，或在暂停页选择保存并退出。按 <kbd>Win</kbd> + <kbd>R</kbd> 打开「运行」，粘贴下方地址即可找到存档和相册。</p>
 <code id="where">%APPDATA%\Yongcheng\TwinTown</code><button class="copy" id="copy">复制存档位置</button> <small aria-live="polite" id="copied"></small>
 <p class="fine">游戏会定时保存。备份时先关闭游戏，保留 travel_a.json、travel_b.json、settings.json 与「相册」文件夹。双份旅程存档交替写入，两个都要保留。</p></div>
 <div>
-<details open><summary>我只想先看一眼家附近。</summary><p>主菜单点「选择起点」。已经在街上就按 M 选地点，点击「直接到达」或按 F。想走过去就选「设为目的地」。打开地图后拖动平移，滚轮缩放，右键留下自己的标记。</p></details>
+<details open><summary>我只想先看一眼家附近。</summary><p>主菜单点「选择地点」。在街上按 M，拖动平移，滚轮缩放，单击楼群看名称和估计层数。双击任意位置直接到达，右键导航。</p></details>
+<details><summary>中巴接驳、载客或送货怎么玩？</summary><p>在地图搜索「中心汽车站发车场」，走近红顶中巴按 <kbd>F</kbd>。停车后按 <kbd>I</kbd> 接班，顺着路线到站，停稳按 <kbd>Q</kbd>。行人开启时，乘客会在路边招手。撞伤交接人会取消本单。轿车接送乘客，骑车或开面包车可以配送。跑完全程才发报酬，下车、传送或再按 <kbd>I</kbd> 会结束任务。手柄用 Y 上下车、RB 接单、X 交接。</p></details>
 <details><summary>为什么按 T 没有自动开车？</summary><p>辅助驾驶支持两城往返、新城环线、牌坊街去崇法寺塔、体育馆去东方大道，以及东方大道去水岸、双塔或沱滨南路等推荐线路。先上车，靠近线路并看准方向。自定点和手动计时活动不支持辅助驾驶。定速巡航用 J，需要自己转弯。</p></details>
 <details><summary>车卡住了，或者游远了怎么办？</summary><p>按 R 脱困或返回岸边。这会结束进行中的活动。也可以在地图里重新选起点。游戏中的游泳区为虚构设计，现实中请勿据此下水。</p></details>
 <details><summary>画面卡顿、窗口太大或启动失败。</summary><p>Windows 64 位，优先使用支持 Vulkan 的独立显卡。首次着色器编译可能短暂停顿。按 F11 切换全屏，进入「游戏设置」调低画质，限制 30 帧或关闭行人与车辆。若找不到资源，检查是否完整解压、EXE 和 PCK 是否同一版且在同一目录。可对照 SHA256SUMS.txt 校验，并检查显卡驱动与存档目录里的 logs。</p></details>
-<details><summary>这些街景有多接近实地？</summary><p>可玩边界约 52.75 平方公里，含老城、新城和必要联络段。公共外观依据开放路网、建筑轮廓、公开照片和街拍估建。完整核对每家门面、每个路口仍需更多资料。店名、居民、交通和部分园路为游戏创作，许多楼体采用通用样式。室内未开放，地图仅供游戏使用。</p></details>
+<details><summary>这些街景有多接近实地？</summary><p>可玩边界约 52.75 平方公里，含老城、新城和必要联络段。公共外观依据开放路网、建筑轮廓、公开照片和街拍估建。完整核对每家门面、每个路口仍需更多资料。店名、居民、交通和部分园路为游戏创作，许多楼体采用通用样式。建筑以外景为主，夜航银行为独立虚构场景。地图仅供游戏使用。</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><div><b>永城 · 老城与新城　 /　 @@VERSION@@</b><a href="先读我.txt">纯文字说明</a><a href="资料与许可/来源与鸣谢.txt">资料与鸣谢</a><a href="SHA256SUMS.txt">文件校验</a><a href="#home">回到页首 ↑</a></div><p>© OpenStreetMap contributors　·　Overture Maps Foundation　·　ODbL 1.0　·　Godot Engine<br>仅供本机离线体验。人物与商户为虚构设定。游戏方向图不适用于实际导航。</p></div></footer>
+<footer><div class="wrap"><div><b>永城 · 老城与新城　 /　 @@VERSION@@</b><a href="先读我.txt">纯文字说明</a><a href="资料与许可/街区复核.md">街区复核</a><a href="资料与许可/来源与鸣谢.txt">资料与鸣谢</a><a href="SHA256SUMS.txt">文件校验</a><a href="#home">回到页首 ↑</a></div><p>© OpenStreetMap contributors　·　Overture Maps Foundation　·　ODbL 1.0　·　Godot Engine<br>人物与活动均为虚构，部分店铺采用创作名称。游戏方向图不适用于实际导航。</p></div></footer>
 <dialog id="viewer" aria-label="放大实机图片"><img alt="" id="full"><div><span id="cap"></span><button id="close">关闭　Esc</button></div></dialog>
 <script>
 const $=q=>document.querySelector(q);
@@ -67,7 +75,19 @@ for(const [group,list] of [['.stops','.step'],['.switches','.keys']]){
  panels.forEach((el,i)=>{let b=document.createElement('button');b.textContent=el.dataset.title;b.setAttribute('aria-controls',el.id);b.onclick=()=>panels.forEach((p,n)=>{p.hidden=n!==i;box.children[n].setAttribute('aria-pressed',String(n===i))});box.append(b)});
  box.firstChild.click();
 }
-let day=false;$('#mode').onclick=()=>{day=!day;$('#mainshot').src='手册/W2_'+(day?'day':'dusk')+'.png';$('#mainshot').alt=(day?'白天':'傍晚')+'的牌坊街南口，实机画面';$('#mode').textContent='牌坊街南口　·　切到'+(day?'傍晚':'白天')};
+const names=[...document.querySelectorAll('#matches article')],lookup=()=>{
+ const words=$('#query').value.toLowerCase().trim().split(/\s+/),kind=$('#types').value;
+ let count=0;
+ for(const site of names){
+  const ok=(!kind||site.dataset.type===kind)&&words.every(q=>site.dataset.lookup.includes(q));
+  site.hidden=!ok;
+  if(ok)count++;
+ }
+ $('#amount').textContent=count?'找到 '+count+' 条':'没有匹配的地点，试试街道名称或简称。';
+ $('#matches').scrollTop=0;
+};
+$('#query').addEventListener('input',lookup);$('#types').addEventListener('change',lookup);lookup();
+let day=false;$('#mode').onclick=()=>{day=!day;$('#mainshot').src='手册/'+(day?'star':'star_n')+'.jpg';$('#mainshot').alt=(day?'白天':'傍晚')+'的城市之星，实机画面';$('#mode').textContent='城市之星　·　切到'+(day?'傍晚':'白天')};
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#where').textContent);$('#copied').textContent='已复制'}catch{let r=document.createRange();r.selectNodeContents($('#where'));let s=window.getSelection();s.removeAllRanges();s.addRange(r);$('#copied').textContent='已选中，按 Ctrl + C 复制'}};
 const d=$('#viewer');if(d.showModal)document.querySelectorAll('.zoom').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();$('#full').src=a.href;$('#full').alt=$('#cap').textContent=a.querySelector('img').alt;d.showModal()});$('#close').onclick=()=>d.close();d.onclick=e=>{if(e.target===d||e.target===$('#full'))d.close()};
 </script></body></html>

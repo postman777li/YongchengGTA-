@@ -13,7 +13,8 @@ TEMP=ROOT/'work/portable_test'/'双城 漫游'
 GAME=ROOT/'04_game'
 REL=Path(os.environ.get('YC_RELEASE',ROOT/'release/Windows')).resolve()
 GODOT=next((ROOT/'tools/Godot').glob('*console.exe'))
-RUNS={'menu':['--verify'],'visits':['--verify','--sights'],'breakfast':['--verify','--outings'],
+RUNS={'finish2':['--screens','--finish2'],'avenue':['--screens','--avenue'],'neighbours':['--screens','--avenue','--neighbours'],
+      'civic':['--screens','--avenue','--civic'],'drive2':['--screens','--drive2'],'bank':['--screens','--night'],'menu':['--verify'],'visits':['--verify','--sights'],'breakfast':['--verify','--outings'],
       'twin':['--verify','--course','--east-town','--twin-trip'],'south':['--verify','--course','--east-town','--south-trip'],
       'trip':['--verify','--course'],'coast':['--verify','--course','--east-town','--swim-trip'],'pagoda':['--verify','--course','--tower-trip'],
       'views':['--screens','--pairs'],'survey':['--screens','--pairs','--survey-sites'],'area':['--screens']}
@@ -49,7 +50,7 @@ def check(tag,cases):
             if step=='routes':cmd+=['--','3']
         else:
             cwd=TEMP
-            headset=step not in ('menu','survey','views','area','day','night','bridge','lite','fine','turn','dense')
+            headset=step not in ('finish2','avenue','neighbours','civic','drive2','bank','menu','survey','views','area','day','night','bridge','lite','fine','turn','dense')
             dims='1280x720' if step=='survey' else '1920x1080'
             cmd=[str(exe),'--log-file',str(LOG/(label+'.log')),'--resolution',dims,'--audio-driver','Dummy','--disable-vsync','--quit-after','105000']
             if headset:cmd+=['--headless','--fixed-fps','15']
@@ -69,7 +70,10 @@ def check(tag,cases):
             if not result.is_file() or result.stat().st_mtime_ns==prior_stamp:row.update(ok=False,error='No fresh report file')
             else:
                 data=json.loads(result.read_bytes())
-                row.update(ok=row['ok'] and not data.get('failures'),passed=len(data.get('passed',[])),failed=data.get('failures',[]),shots=data.get('shot_count',data.get('camera_count',0)))
+                errors=data.get('failures',data.get('errors',[]))
+                count=len(data.get('passed',data.get('ok',[])))
+                printed=(LOG/(label+'.log')).read_text('utf8',errors='replace') if (LOG/(label+'.log')).exists() else ''
+                row.update(ok=row['ok'] and not errors and 'ERROR:' not in printed,passed=count,failed=errors,shots=data.get('shot_count',data.get('camera_count',len(list(result.parent.glob('*.jpg'))))))
                 shutil.copyfile(result,LOG/(label+'.json'))
         print(row,text[-136:],flush=True)
         summary.append(row)

@@ -124,6 +124,11 @@ func tick(dt:float):
 		waiting=true
 		if "--profile-case" in args:profile_case()
 		elif benchmark:run_bench()
+		elif "--finish2" in args:final_walk()
+		elif "--avenue" in args:avenue_views()
+		elif "--drive2" in args:street_tests()
+		elif "--muse" in args:menu_views()
+		elif "--night" in args:bank_round()
 		elif "--sights" in args:visit_sights()
 		elif "--outings" in args:outing_tests()
 		elif "--course" in args:course()
@@ -1098,5 +1103,491 @@ func visit_sights():
 	print("SIGHTS END ",passed.size()," ",rows.size()," ",left," m ERRORS ",errors)
 	game.audio0.shutdown()
 	await hold(6)
+	get_tree().quit(0 if errors.is_empty() else 2)
+
+func avenue_views():
+	var ui=game.ui
+	var dest=ui.dest
+	var views:Array=[
+		["school","永城一高",-.13],["front","观湖壹号",-.12],["west","观湖壹号西门",-.105],
+		["arena","欧亚路入口",-.04],["signal","欧亚路与牡丹路",-.07],["mall","金博大",-.21],
+		["star","城市之星",-.37],["retail","星悦荟",-.18],["flat","第一公馆",-.12],
+		["phase6","中央名邸六期",-.166],["west_shop","交通路西沿街",-.158],["cheng","程楼",-.145],["opposite","体育馆对面",-.092],
+		["xf","幸福里三期",-.09],["mall2","先帅新天地",-.18],["star_n","城市之星",-.3,1.]]
+	if "--yards" in args:
+		views=[
+			["front","观湖壹号",-.04],["west","观湖壹号西门",-.11],["garden","观湖壹号庭园",-.056],
+			["school","永城一高",-.14],["yard","一高环形花坛",-.03],["field","一高运动场",-.012],
+			["front_n","观湖壹号",-.057,1.],["xf","幸福里三期",-.09]]
+	if "--neighbours" in args:
+		views=[
+			["phoenix","凤凰国际花园",-.104],["seven","七小",-.07],["third","三小",-.079],
+			["five","五中",-.145],["tian","天润城",-.098],["clinic","永城市人民医院",-.092],
+			["mingzhu","明珠花园",-.03],["huafu","东方华府",-.127],["vocation","永城职业学院",-.11],
+			["market","先帅永兴店",-.077],["garden","观湖壹号庭园",-.054],["field","一高运动场",-.084],
+			["yard","一高环形花坛",-.038]]
+	if "--civic" in args:
+		views=[["plaza","凤舞广场",-.076],["hilton","欢朋酒店",-.17],["yifeng","亿丰广场",-.16],
+			["bus","永城客运站",-.09],["street","上海风情街",-.09],["college","永城职业学院",-.096],
+			["oubei","欧蓓莎国际商城",-.135],["tianrun","信友天润府",-.093],["school2","永城二小",-.083],
+			["westbus","永城汽车站",-.177],["nanguan","南关小学",-.11],["oldschool","初中西校区",-.096],
+			["oldquay","老城汽车站发车场",-.077],["row","亿丰不夜城",-.116,1.],["four","永城四小",-.117],
+			["agri","农业嘉苑",-.133],["jinhouse","金博大公馆",-.13],["central","中心汽车站",-.126],["centre_bus","中心汽车站发车场",-.074]]
+	for row in views:
+		game.open_map(not game.can_save)
+		dest._filter(row[1])
+		check(not dest.selected.is_empty(),"检索 "+row[1])
+		if dest.selected.is_empty():continue
+		if row[0]=="seven":check(dest.selected.name=="永城市第七小学","七小本校优先")
+		print("AREA ",row[0]," ",dest.selected.name," ",dest.selected.p)
+		var target=game.Navigation.loc(dest.selected.p)
+		game.game_action("travel")
+		if game.state!="traveling":
+			check(false,"切换 "+row[0])
+			continue
+		game.setup_time(row[3] if row.size()>3 else .0)
+		await wait_play()
+		check(game.state=="play" and target.distance_to(game.actor.p)<39.,"抵达 "+row[0]+" "+str(game.actor.p))
+		if "--pitch" in args:game.actor.tilt=row[2]
+		game.actor.cam_ready=false
+		ui.hidden_hud=true
+		game.black=0.
+		await hold(13)
+		await shot(row[0])
+		if row[0]=="front":
+			ui.hidden_hud=false
+			ui.label_time=.0
+			ui.flash_time=.0
+			ui.status.update_address()
+			check(ui.status.spots.any(func(item):return item[1].name=="观湖壹号" and item[4]>0),"沿街住宅近旁识别")
+			await hold(6)
+			await shot("residence_hud")
+			ui.hidden_hud=true
+	game.open_map(false)
+	dest.set_pin(Vector2(2766.2,-1559.6))
+	game.game_action("travel")
+	if game.state=="traveling":await wait_play()
+	check(game.state=="play" and game.actor.p.distance_to(Vector2(2766.2,-1559.6))<25.,"任意地点")
+	save_report({"ok":passed,"errors":errors})
+	get_tree().quit(0 if errors.is_empty() else 2)
+
+func street_tests():
+	var a=game.actor
+	var street=game.street
+	var life=game.citylife
+	game.store.snapshot={}
+	game.begin_play(-1,false,Vector2(2342.,-1621.),.0,"街头")
+	game.setup_time(.0)
+	await wait_play()
+	life.traffic=false
+	life.crowd=false
+	life.clear_area()
+	var parked:=[["moped",2343.30,-1622.18],["cycle",2459.71,-1733.99],["mini",2357.21,-1620.52],["wagon",2308.12,-1777.97],["runabout",2457.49,-1910.59],["saloon",2225.96,-1780.21],["shuttle",4515.,-1172.]]
+	for unit in parked:
+		var q:=Vector2(unit[1],unit[2])
+		game.begin_play(-1,false,q+Vector2(1.,1.),.0,"停车")
+		await wait_play()
+		# Parking is rebuilt around new entrances. Find the nearest space of
+		# this type in the actual lot, then independently probe interaction,
+		# physics, movement and the save key at its precise new coordinates.
+		var expected:Vector2=Vector2.INF
+		var sq:=65.*65.
+		for lots in game.stream.parking_groups.values():
+			for lot in lots:
+				var kind0:String=lot[2]
+				if unit[0]=="saloon":
+					if kind0 not in ["benz","bmw","royce","audi","byd"]:continue
+				elif kind0!=unit[0]:continue
+				var rows:PackedFloat32Array=lot[5]
+				for j in range(0,rows.size(),16):
+					var pos:=Vector2(rows[j+3],rows[j+11])
+					if pos.distance_squared_to(q)<sq:
+						expected=pos
+						sq=pos.distance_squared_to(q)
+		check(expected.is_finite(),"当前车位 "+unit[0])
+		if not expected.is_finite():continue
+		q=expected
+		var item:Dictionary=game.stream.nearest_vehicle(q)
+		if item.is_empty():
+			check(false,"定位停车 "+unit[0])
+			continue
+		check(item.p.distance_to(q)<.018 and (unit[0]=="saloon" or item.kind==unit[0]),"查找 "+unit[0]+" "+str(item.p))
+		var found:=false
+		for r in [1.17,1.57,2.,2.44,2.94,3.33]:
+			for i in 20:
+				var p:Vector2=q+Vector2.from_angle(i*TAU/20.)*r
+				if not a.env.clear(p,.324):continue
+				a.p=p
+				a.y=a.env.height(p)
+				var near0:Dictionary=street.nearby()
+				if near0.is_empty() or near0.p.distance_to(q)>.033:continue
+				found=true
+				break
+			if found:break
+		check(found,"步行可接近 "+unit[0])
+		if not found:continue
+		a.lock_action=.0
+		press(KEY_F)
+		check(a.active>=0,"按 F "+unit[0])
+		if a.active<0:continue
+		var v=a.rides[a.active]
+		check(v.kind==item.kind and v.paint.is_equal_approx(item.paint) and game.ground.taken.has(item.key),"车身与车漆 "+v.kind)
+		check(game.ground.clear(q,.108),"移除原碰撞 "+unit[0])
+		game.black=.0
+		a.cam_ready=false
+		game.ui.hidden_hud=true
+		await hold(8)
+		if unit[0] in ["cycle","moped","saloon","shuttle"]:await shot(unit[0])
+		if unit[0] in ["cycle","saloon","shuttle"]:
+			var job=game.outings
+			var pay_before:int=street.cash
+			var old_heat:float=street.heat
+			street.heat=.0
+			a.current_speed=.0
+			press(KEY_I)
+			var kind_job:String={"cycle":"沿街配送","saloon":"顺路载客","shuttle":"中巴接驳"}[unit[0]]
+			check(job.mode=="shift" and job.row==kind_job and game.nav.target==-2 and game.nav.path.size()>=2,"车上接单 "+kind_job)
+			if unit[0]=="shuttle" and job.mode=="shift":
+				game.ui.hidden_hud=false
+				game.ui.flash_time=.0
+				await hold(6)
+				await shot("routebus")
+			if job.mode=="shift":
+				var pos0:Vector2=a.p
+				var fee:int=job.job.reward
+				life.crowd=unit[0]=="shuttle"
+				for index in job.job.stops.size():
+					a.p=job.target_point
+					a.current_speed=5.
+					job.tick(.1)
+					if life.crowd and index==0:
+						check(job.job.waiting(game) and job.job.guest.on_shift,"路边交接乘客 "+str(a.p))
+					press(KEY_Q)
+					check(job.station==index and street.cash==pay_before,"移动中不结算 "+str(index))
+					a.current_speed=.0
+					job.tick(.1)
+					press(KEY_Q)
+				check(job.mode=="" and street.cash==pay_before+fee and game.nav.target==-1,"按站交接与结算 "+kind_job)
+				a.p=pos0
+				press(KEY_I)
+				press(KEY_I)
+				check(job.mode=="" and street.cash==pay_before+fee,"取消不发放报酬")
+				if life.crowd:
+					life.clear_area()
+					press(KEY_I)
+					a.p=job.target_point
+					job.tick(.1)
+					if job.job.waiting(game):
+						var customer=job.job.guest
+						street._hurt(customer,15.,Vector2.RIGHT)
+						job.tick(.05)
+						check(job.mode=="" and street.cash==pay_before+fee and not customer.on_shift and customer.freeze==0.,"受伤取消交接")
+					else:check(false,"再次接单未出现乘客")
+					a.p=pos0
+					life.crowd=false
+					life.clear_area()
+			game.ui.hidden_hud=true
+			street.heat=old_heat
+		var start0:Vector2=v.p
+		for j in 28:a.step(1./60.,Vector2(0.,1.),false,false,false)
+		check(v.p.distance_to(start0)>.013,"驱动 "+unit[0]+" 前进 "+str(v.p.distance_to(start0)))
+		v.velocity=.0
+		a.lock_action=.0
+		press(KEY_F)
+		check(a.active==-1,"下车 "+unit[0])
+	var data=a.save_pos()
+	var n:int=a.rides.size()
+	var keys:int=game.ground.taken.size()
+	a.reset_fleet()
+	a.restore(data)
+	check(game.ground.taken.size()==keys and a.rides.size()==n,"车辆读档 "+str([keys,n,a.rides.size(),game.ground.taken.size()]))
+	var base:=Vector2(3284.,-1510.)
+	game.begin_play(-1,false,base,0.,"街头")
+	await wait_play()
+	life.clear_area()
+	life.crowd=true
+	life.activity=[0,0,0,0]
+	life.refresh=300.
+	game.black=.0
+	a.arrive(base,.0)
+	# Staged approaches on an open paved forecourt use the real interaction keys.
+	var strip=life._get_line(0)
+	life._place(0,strip,1.,1.,base+Vector2.UP*3.41,Vector2.DOWN)
+	var npc=life.active.back()
+	npc.speed=10.
+	npc.pos=base+Vector2.UP*(npc.length+.23)
+	npc.y=a.y
+	street.shield=0.
+	var before:float=street.health
+	street.contacts()
+	check(street.health<before and npc.speed==0. and npc.root.visible and npc.opacity==1.,"行车撞击与制动 "+str(street.health))
+	a.stun=.0
+	a.shove=Vector2.ZERO
+	a.lock_action=.0
+	var kind:String=npc.mode
+	press(KEY_F)
+	check(a.active==1 and a.rides[1].kind==kind and npc.out,"接管现有路上车辆 "+kind)
+	check(life.active.back().kind==2,"原驾驶者下车")
+	life.clear_area()
+	life.refresh=300.
+	a.arrive(base+Vector2.RIGHT*9.,.0)
+	street.arrival()
+	street.heat=.0
+	life._place(2,null,.0,1.,a.p+Vector2.UP*1.15,Vector2.DOWN)
+	var adult=life.active.back()
+	adult.flee=.0
+	adult.freeze=.05
+	adult.facing=Vector2.DOWN
+	street.shield=.0
+	before=street.health
+	press(KEY_E)
+	await sim(16)
+	check(adult.hp<100. and adult.root.visible and adult.opacity==1.,"出拳与受击 "+str(adult.hp))
+	await sim(74)
+	check(street.health<before,"路人还手 "+str(street.health))
+	life.clear_area()
+	life.refresh=300.
+	street.heat=0.
+	street.arrival()
+	a.visible=true
+	var v=a.rides[1]
+	a.arrive(base+Vector2.DOWN*8.,PI)
+	if not headless:
+		for make in ["benz","bmw","audi","royce","byd"]:
+			v.set_model(make,Color("9eabbc") if make!="byd" else Color("a8121b"))
+			v.place(base,PI)
+			v.pose(.0)
+			game.enter_state("pause")
+			game.ui.visible=false
+			game.camera.position=Vector3(base.x+3.3,1.36,base.y+5.37)
+			game.camera.look_at(Vector3(base.x,.66,base.y+.33))
+			game.camera.fov=46.
+			await shot(make)
+			game.ui.visible=true
+	game.can_save=false
+	save_report({"ok":passed,"errors":errors})
+	get_tree().quit(0 if errors.is_empty() else 2)
+
+func menu_views():
+	var scene=game.title_shot
+	var shots=range(8,scene.VIEWS.size()) if "--views" in args else [scene.PICK]
+	var ui=game.ui
+	if "--clean" in args:ui.visible=false
+	for k in shots:
+		scene.set_view(k)
+		await hold(42)
+		var i:=0
+		while not game.stream.all_ready() and i<390:
+			await hold(5)
+			i+=5
+		game.black=.0
+		await shot("title"+str(k))
+	game.can_save=false
+	get_tree().quit()
+
+func bank_round():
+	game.store.snapshot={}
+	var drive:bool="--getaway" in args
+	game.begin_play(-1,false,Vector2(2081.,-1636.29) if drive else Vector2(3284.,-1510.),.0,"街头")
+	await wait_play()
+	var b=game.bank
+	var st=game.street
+	if drive:
+		game.actor.rides[1].place(Vector2(2081.,-1638.55),Ride.heading(Vector2(1.,.1537)))
+	game.black=.0
+	press(KEY_K)
+	check(game.state=="bank" and b.stage==1,"进入虚构银行大厅")
+	await shot("room")
+	var j:=0
+	while b.stage==1 and j<210:
+		b.step(.016,Vector2.UP*-1.)
+		j+=1
+	check(b.stage==2,"到达游戏互动点")
+	await shot("clock")
+	for i in 3:
+		j=0
+		while b.stage==2 and (absf(angle_difference(b.angle,b.aim))>.095 or b.kick>.0) and j<900:
+			b.step(.016,Vector2.ZERO)
+			j+=1
+		press(KEY_SPACE)
+		check(b.index==i+1,"节拍 "+str(i+1))
+	for i in 80:
+		if b.stage==4:b.step(.02,Vector2.ZERO)
+	check(b.stage==3 and st.heat>3. and game.state=="play","追捕阶段")
+	game.black=0.
+	await sim(116)
+	await shot("alert")
+	var cash:int=st.cash
+	if drive:
+		press(KEY_F)
+		check(game.actor.active==1,"从街边驾驶车辆出发")
+		var distance:=0.
+		sport=true
+		for frame in 1040:
+			if b.stage!=3:break
+			var car=game.actor.rides[1]
+			var p:Vector2=game.actor.p
+			var goal:=Vector2(p.x+25.,-1638.55+(p.x+25.-2081.)*.1535)
+			var steer:=clampf(angle_difference(car.yaw,Ride.heading(goal-p))*2.16,-.42,.42)
+			actions=Vector2(steer,clampf((31.2-car.velocity)*.67,.0,1.))
+			await sim(6)
+			distance+=p.distance_to(game.actor.p)
+		actions=Vector2.ZERO
+		sport=false
+		check(distance>=240. and b.entry.distance_to(game.actor.p)>=240. and st.heat<=0.,"行驶脱离与热度归零 "+str(distance))
+	else:
+		game.actor.arrive(b.entry+Vector2.RIGHT*265.,.0)
+		st.heat=.0
+		b.street_step(.1)
+	check(b.stage==0 and st.cash>cash,"结算奖金 "+str(st.cash))
+	game.can_save=false
+	save_report({"ok":passed,"errors":errors})
+	get_tree().quit(0 if errors.is_empty() else 2)
+
+func hit_name(command:String)->Vector2:
+	for b in game.ui.boxes:
+		if b[1]==command:return b[0].get_center()
+	return Vector2.INF
+
+func mouse_test(p:Vector2,down:bool,double:=false):
+	var e:=InputEventMouseButton.new()
+	e.position=p
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.pressed=down
+	e.double_click=double
+	game._input(e)
+
+func pad_test(code:int):
+	var e:=InputEventJoypadButton.new()
+	e.button_index=code
+	e.pressed=true
+	game._input(e)
+	e.pressed=false
+	game._input(e)
+
+func final_walk():
+	var ui=game.ui
+	var dest=ui.dest
+	var a=game.actor
+	game.store.snapshot={}
+	await hold(56)
+	game.black=0.
+	check(ui.active_list.size()==6 and ui.active_list[0]=="start","无存档首页")
+	await shot("title")
+	pad_test(JOY_BUTTON_DPAD_DOWN)
+	await hold(9)
+	check(ui.focus==1 and ui.active_list[ui.focus]=="choose","手柄选择地点")
+	var pointer:=hit_name("help")
+	if pointer.is_finite():
+		mouse_test(pointer,true)
+		await hold(2)
+		check(ui.front.pressed=="help","鼠标按下")
+		mouse_test(pointer,false)
+		await hold(18)
+		check(game.state=="help","抬起鼠标进入帮助")
+		await shot("help")
+		pad_test(JOY_BUTTON_B)
+		await hold(12)
+		check(game.state=="title","手柄返回标题")
+	else:check(false,"操作指南按钮")
+	for command in ["settings","choose"]:
+		var q:=hit_name(command)
+		if not q.is_finite():
+			check(false,command)
+			break
+		mouse_test(q,true)
+		mouse_test(q,false)
+		await hold(18)
+		if command=="settings":
+			check(game.state=="settings","进入设置")
+			await shot("settings")
+			press(KEY_ESCAPE)
+			await hold(16)
+	if game.state!="map":game.open_map(true)
+	await hold(14)
+	press(KEY_SLASH)
+	check(dest.search.has_focus(),"搜索框获得键盘焦点")
+	dest.search.text="永城一高"
+	dest.search.text_changed.emit(dest.search.text)
+	dest.search.text_submitted.emit(dest.search.text)
+	check(dest.selected.get("name","")=="永城市第一高级中学","简称精确定位")
+	await hold(12)
+	await shot("map")
+	check(dest.selected.get("shapes",[]).size()>=16 and dest.selected.get("levels","")=="4–6","一高校区楼群与常见层数")
+	ui.zoom_level=8
+	ui.origin=Vector2(3298.,-1650.)
+	await hold(5)
+	await shot("school_map")
+	var campus_id:int=dest.id0
+	var building:Vector2=dest.polygons[dest.selected.name][0][1]
+	dest.set_pin(building)
+	check(dest.selected.get("levels","")!="" and dest.selected.get("cat","")=="标记","点选楼体查看层数并调整落点")
+	dest.choose(campus_id)
+	press(KEY_F)
+	await wait_play()
+	check(game.state=="play" and a.p.distance_to(Vector2(3283.,-1491.))<18.,"从搜索结果出发")
+	await sim(34)
+	game.black=.0
+	await shot("school")
+	press(KEY_B)
+	await hold(15)
+	check(game.state=="journal","手记")
+	await shot("journal")
+	press(KEY_TAB)
+	await hold(13)
+	check(ui.book.mode==1,"街头活动")
+	await shot("outings")
+	press(KEY_TAB)
+	await hold(13)
+	await shot("gallery")
+	press(KEY_B)
+	await hold(9)
+	press(KEY_M)
+	await hold(9)
+	# Query a point on the pavement away from every label, using the same
+	# map-to-world conversion as mouse input. No canned tour ID is involved.
+	ui.origin=Vector2(2767.,-1562.)
+	ui.zoom_level=8
+	await hold(14)
+	var pt:Vector2=ui.maprect.get_center()
+	for k in range(8):
+		if ui.find_action(pt)=="":break
+		pt+=Vector2(-36.,9.)
+	var aim:Vector2=ui.world_at(pt)
+	check(ui.find_action(pt)=="","任意地图位置可点击")
+	mouse_test(pt,true,true)
+	mouse_test(pt,false)
+	await wait_play()
+	check(game.state=="play" and a.p.distance_to(aim)<21.,"双击自由传送")
+	press(KEY_ESCAPE)
+	await hold(22)
+	check(game.state=="pause","暂停")
+	await shot("pause")
+	press(KEY_ESCAPE)
+	await sim(10)
+	press(KEY_2)
+	await sim(12)
+	if a.active<0:
+		var v=a.rides[1]
+		var point:Vector2=v.exit_point()
+		if point.is_finite():
+			a.arrive(point,v.yaw)
+			a.lock_action=.0
+			a.interact(1)
+	if a.active>=0:
+		press(KEY_ESCAPE)
+		await hold(12)
+		var disabled:=hit_name("night")
+		check("night" in ui.front.disabled,"车内活动禁用")
+		if disabled.is_finite():
+			mouse_test(disabled,true)
+			mouse_test(disabled,false)
+			check(game.state=="pause" and game.bank.stage==0,"点击禁用项不触发")
+		press(KEY_ESCAPE)
+		await sim(18)
+		await shot("driver")
+	else:check(false,"车内状态")
+	game.can_save=false
+	save_report({"ok":passed,"errors":errors})
 	get_tree().quit(0 if errors.is_empty() else 2)
 

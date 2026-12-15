@@ -13,12 +13,15 @@ def cook(m):
         shapes.append(Polygon([off((x,z),(dx,dz),u,v) for u,v in ((-1.383,-3.551),(1.383,-3.551),(1.383,2.635),(-1.383,2.635))]))
     for pad in m['fitness_pave']:
         shapes.append(Polygon(pad))
+    decks=[Polygon(g) for g in m['entrance_deck']]
+    fore=[Polygon(g) for g in m['forecourt']]
+    extra=sh.STRtree(decks+fore)
     tree=sh.STRtree(shapes)
     base=BAKE/'terrain.base'
     raw=read_archive(base)
     result=Archive(BAKE/'terrain.yc')
     keys=set(raw)
-    for geom in shapes:
+    for geom in shapes+decks+fore:
         x0,z0,x1,z1=geom.bounds
         for i in range(math.floor(x0/256),math.floor(x1/256)+1):
             for j in range(math.floor(z0/256),math.floor(z1/256)+1):
@@ -41,6 +44,15 @@ def cook(m):
                 data=a.tobytes()
                 cells+=int(selection.sum())
                 pages+=1
+            matches=extra.query(box(x,z,x+256,z+256),predicate='intersects')
+            if len(matches):
+                a=np.frombuffer(data,dtype='u1').reshape((512,512)).copy()
+                valid=sorted(matches,reverse=True)
+                marks=[(extra.geometries[i],7 if i<len(decks) else 2) for i in valid]
+                cover=rasterize(marks,out_shape=(512,512),transform=Affine(.5,0,x,0,.5,z),fill=0,dtype='uint8')
+                a[((a==0)|(a==4)|(a==5))&(cover==2)]=2
+                a[(a!=1)&(a!=6)&(cover==7)]=7
+                data=a.tobytes()
             result.store(key,data)
     result.finish()
     print('court paving / parking hard surface',pages,'pages,',cells*.25,'sqm')

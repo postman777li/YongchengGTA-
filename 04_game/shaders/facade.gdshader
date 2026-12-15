@@ -15,7 +15,8 @@ void fragment(){
     float near_facade=1.-smoothstep(76.,410.,distance_m);
     float seed=code.y;
     int mode=int(code.x+.5);
-    bool shop=mode>9;
+    bool lake=mode==26;
+    bool shop=mode>9 && mode<20;
     int style=mode%10;
     vec2 cell=floor(UV);
     vec2 f=fract(UV);
@@ -113,13 +114,24 @@ void fragment(){
         wall*=1.-.146*bands(at.y+.428,.016,aa.y);
         if(cell.y<2.)wall*=vec3(.59,.52,.49);
     }
+    if(lake){
+        w=.335; h=.292;
+        vec2 stone_cell=xy*vec2(.987,1.837);
+        vec2 gaps=smoothstep(vec2(.468,.475)-min(vec2(.43),fwidth(stone_cell)),vec2(.499),abs(fract(stone_cell)-.5));
+        wall*=1.-.13*max(gaps.x,gaps.y)*near_facade;
+        wall*=.96+.055*rand2(floor(stone_cell)+seed);
+        wall*=1.-.08*bands(at.y+.41,.063,aa.y);
+    }
     at.y-=style==4?.18:.039;
-    bool entry=cell.y==0.&&style!=4&&style!=3&&col<.18;
+    bool entry=!lake&&cell.y==0.&&style!=4&&style!=3&&col<.18;
     if(entry){at.y+=.144;h=.37;w=.215;}
     if(shop&&UV.y<1.){w=.438;h=.386;at.y+=.067;}
     if(style==0&&col<.12&&cell.y>0.)w*=.4;
     bool blank=UV.y<0.||(style==4&&col<.16)||(style==0&&col>.94&&!entry);
     if(style==9&&!(shop&&UV.y<1.)&&!entry)blank=blank||mod(cell.x+floor(seed),3.)<1.5;
+    if(lake && (cell.y==0. || mod(cell.x,4.)<.5)){
+        at.y+=.083*smoothstep(.05,w+.044,abs(at.x))*smoothstep(.086,.224,at.y);
+    }
     vec2 extent=vec2(w,h);
     float outer=blank?0.:panel_mask(at,extent+.026,aa);
     float pane=blank?0.:panel_mask(at,extent-.013,aa);
@@ -130,6 +142,7 @@ void fragment(){
     if(style==2||style==3)frame*=.53;
     if(style==7)frame=mix(vec3(.082,.089,.095),vec3(.432,.438,.425),step(.64,lot));
     if(style==6||style==8)frame=vec3(.716,.733,.734);
+    if(lake)frame=vec3(.038,.036,.03);
     vec3 color=mix(wall,frame,outer);
     if(pane>.001){
         vec2 fp=at/max(extent,vec2(.07));
@@ -166,6 +179,10 @@ void fragment(){
         float mull=bands(fp.x,.029,frm.x);
         if(w>.265&&lot>.40)mull=bands(abs(fp.x)-.342,.028,frm.x);
         float transom=bands(fp.y-.439,.031,frm.y)*step(.22,h);
+        if(lake){
+            mull=bands(abs(fp.x)-.5,.026,frm.x);
+            transom=max(bands(fp.y-.551,.031,frm.y),bands(fp.y+.61,.027,frm.y));
+        }
         float bars=max(mull,transom)*near_facade;
         float shade_edge=panel_mask(fp-vec2(.04,-.044),vec2(.98,.95),frm);
         window*=1.-(1.-shade_edge)*.45*near_facade;

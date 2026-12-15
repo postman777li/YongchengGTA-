@@ -215,15 +215,16 @@ func stand(dt:float,speed:float,view_offset:float,jumping:bool,fall_speed:float,
 		arm(i,shoulder,hand,pole,angle,s*.08)
 	return stepped
 
-func ride(dt:float,steering:float,speed:float,cycling:=false,pedals:=0.):
+func ride(dt:float,steering:float,speed:float,cycling:=false,pedals:=0.,scooter:=false):
 	if hero:
 		outfit(false)
 		wading=.0
 	seated=true
 	age+=dt
 	var centre:=Vector3(0.,.959 if cycling else .937,-.219 if cycling else -.171)
+	if scooter:centre=Vector3(0.,.819,-.324)
 	var t:=clampf(absf(speed)/18.,0.,1.)
-	var pitch:=.254 if cycling else .35+t*.098
+	var pitch:=.254 if cycling else (.202 if scooter else .35+t*.098)
 	torso(centre,pitch,-steering*.185,-steering*.052,-steering*.36,hero and not cycling,-.101)
 	for i in 2:
 		var s:=float(i*2-1)
@@ -231,6 +232,8 @@ func ride(dt:float,steering:float,speed:float,cycling:=false,pedals:=0.):
 		var ankle:=Vector3(s*.227,.461,-.144)
 		if cycling:
 			ankle=Vector3(s*.132,.399+.145*s*cos(pedals),-.146+.145*s*sin(pedals))
+		elif scooter:
+			ankle=Vector3(s*.144,.369,.034)
 		elif i==1:
 			var prop:=1.-smoothstep(.28,2.1,absf(speed))
 			ankle=ankle.lerp(Vector3(.332,.115,-.226),prop)
@@ -275,3 +278,25 @@ func tend(dt:float):
 		if i==0:wrist+=Vector3(.078*sin(t),.13*maxf(.0,sin(t-.22)),.103*cos(t))
 		arm(i,shoulder,wrist,Vector3(.471*s,-.77,-.4),-1.13,-.32*s)
 
+# Poses are evaluated after locomotion so contact motion keeps its footwork.
+func fight(remaining:float,side0:float,guarding:=false):
+	var t:=clampf((.494-remaining)/.494,.0,1.)
+	var reach:=smoothstep(.08,.37,t)*(1.-smoothstep(.39,.85,t)) if not guarding else 0.
+	var hip:=spine.position
+	hip.y-=.065+.026*reach
+	torso(hip,.12+.17*reach,-side0*(.14+.6*reach),.035*side0,.0,false,-.095)
+	for i in 2:
+		var s:=float(i*2-1)
+		var a:=hip+spine.basis*Vector3(s*.195,.461,0.)
+		var hand0:=hip+Vector3(s*(.121 if guarding else .195),.577 if guarding else .435,.297)
+		if side0==s:hand0=hand0.lerp(a+Vector3(-s*.101,.038,.656),reach)
+		arm(i,a,hand0,Vector3(s*.72,-.87,-.452),-.86,s*1.21)
+
+func stagger(remaining:float):
+	var t:=smoothstep(0.,.25,remaining)
+	var hip:=spine.position-Vector3.UP*.157*t
+	torso(hip,-.43*t,.19*t,.218*t,.172*t,false,.09)
+	for i in 2:
+		var s:=float(i*2-1)
+		var a:=hip+spine.basis*Vector3(s*.186,.451,0.)
+		arm(i,a,hip+Vector3(s*.47,.212,.286),Vector3(s*.81,-.4,-.78),-.4,s*.98)

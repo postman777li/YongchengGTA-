@@ -5,7 +5,7 @@ extends RefCounted
 const Nav=preload("res://core/guide.gd")
 const Ride=preload("res://core/ride.gd")
 const Walker=preload("res://core/walker.gd")
-const STATS={"deliveries":0,"delivery_best":0.,"bike":0,"bike_best":0.,"car":0,"car_best":0.}
+const STATS={"shifts":0,"earnings":0,"deliveries":0,"delivery_best":0.,"bike":0,"bike_best":0.,"car":0,"car_best":0.}
 const BUNS:=Vector2(-3132.16,-522.811)
 const ARCH:=Vector2(-3064.99,-513.91)
 const FRONT:=Vector2(-3060.14,-568.33)
@@ -36,6 +36,7 @@ var neighbours_home:=PackedVector2Array()
 var handover:=.0
 var show_thanks:=.0
 var delivery_heading:=.0
+var job=preload("res://core/errands.gd").new()
 
 func prepare_neighbours():
 	if neighbours.size()==2:
@@ -74,7 +75,7 @@ func draw_neighbours(dt:float):
 		var receiving:bool=active and station==i+1
 		var done:bool=(active and station>i+1) or (not active and show_thanks>.0)
 		var visible0:bool=(active or show_thanks>.0) and dist<52. and game.store.config.crowd and game.actor.visible
-		var alpha:=smoothstep(.37,.69,dist)*(1.-smoothstep(34.,52.,dist))
+		var alpha:=1.-smoothstep(34.,52.,dist)
 		if not active:alpha*=smoothstep(.0,.838,show_thanks)
 		local.visible=visible0 and alpha>.009
 		if not local.visible:continue
@@ -107,6 +108,7 @@ static func format_time(t:float)->String:
 	return "%02d:%02d.%d"%[floori(value/600.),floori(value/10.)%60,value%10]
 
 func cancel(notify:=false):
+	if mode=="shift":job.dismiss(game)
 	if mode.is_empty():
 		if show_thanks>.0:
 			show_thanks=.0
@@ -176,7 +178,7 @@ func start(n:int):
 	total=game.nav.total
 	target_point=game.nav.fetch(total*TARGETS[0])
 	remaining=total
-	row="轿车环游" if in_car==1 else "摩托环游"
+	row="汽车环游" if in_car==1 else "两轮环游"
 	game.ui.announce("向东起步开始计时。途中按路线行驶，回到东方大道。")
 	game._queue_save()
 
@@ -233,6 +235,7 @@ func close_enough()->bool:
 	return mode=="breakfast" and game.actor.active<0 and game.actor.p.distance_to(target_point)<(5.45 if station==0 else 4.72)
 
 func handle_q()->bool:
+	if mode=="shift":return exchange()
 	if not close_enough():return false
 	var id:String=["buns","alley","arch_s"][station]
 	if not id in game.encounters:game.encounters.append(id)
@@ -273,6 +276,9 @@ func tick(dt:float):
 	if mode=="":return
 	var a=game.actor
 	var nav=game.nav
+	if mode=="shift":
+		shift_step(dt)
+		return
 	if nav.route_changed!=guide_rev:
 		cancel(true)
 		return
@@ -314,4 +320,75 @@ func tick(dt:float):
 	if gates_done>0 and gates_done<TARGETS.size() and nav.progress>total*TARGETS[gates_done]+81. and last_hint<=.0:
 		game.ui.announce("漏过一个路段，回到前一个标记继续环游")
 		last_hint=6.
+
+func shift_key():
+	if mode=="shift":
+		cancel(true)
+		return
+	var a=game.actor
+	if mode!="" or game.bank.stage!=0:
+		game.ui.announce("请先结束当前活动")
+		return
+	if a.active<0 or a.current_speed>.7 or game.pilot.active:
+		game.ui.announce("骑车或开车，停稳后按 I 接单")
+		return
+	if game.street.heat>=1.:
+		game.ui.announce("先摆脱追捕，再接单")
+		return
+	cancel()
+	in_car=a.active
+	job.choose(a.rides[in_car],a.p)
+	mode="shift"
+	seconds=.0
+	station=0
+	running=true
+	row=job.role
+	game.nav.show_way=true
+	game.ui.hidden_hud=false
+	next_stop()
+	game.ui.announce(row+"    到站停稳按 Q 交接    I 结束")
+
+func next_stop():
+	target_point=job.location(station)
+	game.nav.attach_pin(target_point,game.actor.p,job.stops[station],-1,true)
+	guide_rev=game.nav.route_changed
+	prompt=""
+	remaining=game.actor.p.distance_to(target_point)
+	game._effect("ding")
+
+func shift_step(dt:float):
+	var a=game.actor
+	if a.active!=in_car or a.rides[in_car].kind!=job.model or game.nav.target!=-2 or game.nav.pin.distance_to(target_point)>.51:
+		cancel(true)
+		return
+	seconds+=dt
+	remaining=a.p.distance_to(target_point)
+	prompt=""
+	job.curb(game,dt)
+	if mode=="shift" and remaining<job.radius:
+		prompt=job.action(station) if a.current_speed<.7 else "请先停稳"
+
+func exchange()->bool:
+	var a=game.actor
+	if a.active!=in_car or game.nav.target!=-2 or a.p.distance_to(target_point)>=job.radius:return false
+	if a.current_speed>=.7:
+		game.ui.announce("停稳后再交接")
+		return true
+	if game.street.heat>=1.:
+		game.ui.announce("追捕中，暂时无法交接")
+		return true
+	job.dismiss(game,true)
+	station+=1
+	if station<job.stops.size():
+		next_stop()
+		game.ui.announce("下一站    "+str(job.stops[station]))
+	else:
+		game.street.cash+=job.reward
+		stats.shifts+=1
+		stats.earnings+=job.reward
+		cancel()
+		game.ui.location(job.role+"完成","到站 %d 处     ·     用时 %s     ·     ＋￥%d"%[job.stops.size(),format_time(seconds),job.reward])
+		game._effect("collect")
+		game.manual_save(false)
+	return true
 

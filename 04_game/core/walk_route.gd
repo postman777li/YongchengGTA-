@@ -175,3 +175,54 @@ func route(a:Vector2,b:Vector2)->PackedVector2Array:
 	last_msecs=snappedf((Time.get_ticks_usec()-t)*.001,.01)
 	return result
 
+# Keep the exact clicked position whenever it is walkable. A blocked pin
+# searches outward on the same collision mask used for pedestrian routes.
+func _arrival_ok(q:Vector2,actor)->bool:
+	if not actor.valid_position(q) or actor.env.terrain_code(q) in [3,6]:return false
+	if not actor.env.clear(q,.435):return false
+	for r in rides:
+		if r.near_dist(q)<(1.47 if r.car else .88):return false
+	return true
+
+func _arrival_in(q:Vector2,radius:int,actor)->Vector2:
+	var base:=cell(q)
+	var clip:=Rect2i(base,Vector2i.ONE).grow(radius+9)
+	var grid:=AStarGrid2D.new()
+	grid.region=clip
+	grid.update()
+	_fill(grid,clip)
+	var best:=Vector2.INF
+	var gap:=INF
+	for n in range(0,radius+1):
+		if (float(n)*.5-.48)>gap and n>1:break
+		for j in range(-n,n+1):
+			for side in (1 if n==0 else 4):
+				var x:=j if side<2 else (n if side==2 else -n)
+				var y:=(n if side==0 else -n) if side<2 else j
+				var b:=base+Vector2i(x,y)
+				if grid.is_point_solid(b):continue
+				var pos:=q if n==0 else centre(b)
+				var d:=pos.distance_to(q)
+				if d>=gap:continue
+				var paths:=0
+				for v in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.UP]:
+					if clear_segment(grid,b,b+v*6):paths+=1
+				if paths==0 or (paths<2 and n>0):continue
+				if _arrival_ok(pos,actor):
+					best=pos
+					gap=d
+	return best
+
+func landing(q:Vector2,actor,nav)->Vector2:
+	if not q.is_finite() or absf(q.x)>7600. or absf(q.y)>5550.:return Vector2.INF
+	if prepared:
+		for r in [10,68,178]:
+			var candidate:=_arrival_in(q,r,actor)
+			if candidate.is_finite():return candidate
+	elif _arrival_ok(q,actor):return q
+	# Water, large roofs and reserve land can span several terrain pages.
+	var k:int=nav.closest_node(q)
+	if k<0 or q.distance_to(nav.nodes[k])>1100.:return Vector2.INF
+	var near:Vector2=nav.nodes[k]
+	if prepared:return _arrival_in(near,52,actor)
+	return near if _arrival_ok(near,actor) else Vector2.INF

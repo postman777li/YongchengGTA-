@@ -269,6 +269,9 @@ def citystar(bake,spec,item):
     plinth=9.71 if arc else 6.76
     street_lobby(bake,spec,item,m,mid,det,plinth)
     apron(m,offset(g,.377),plinth-.46,plinth,ALU)
+    if not arc:
+        from star_curtain import body
+        return body(bake,spec,item,m,mid,det,plinth)
     curtain=offset(g,-.185)
     glasshouse(curtain,m,mid,plinth,h-3.,f-2,spec,'354554' if arc else '28384b','677e8b',2.54,.118,.149,.131)
     for i in range(f-1):
@@ -276,20 +279,10 @@ def citystar(bake,spec,item):
         if arc:ledge(m,offset(curtain,.176),yy,.294,'c7d0d4')
         elif i%6==0:ledge(m,offset(curtain,.12),yy,.114,'adbdc1')
     apron(m,offset(g,.197),h-3.,h-2.42,'cbd3d3')
-    if not arc:
-        pts=perimeter(offset(g,.069))
-        for i,(a,b) in enumerate(zip(pts,pts[1:])):
-            m.beam(xyz(a,h-.216),xyz(b,h-.216),.273,'c9d6dd',METAL,7)
-            m.beam(xyz(a,h-1.15),xyz(b,h-1.15),.121,'e8deda',GLOW,6)
-            if i%2==0:
-                m.pole(*a,plinth,h-plinth-.152,.257,'c1d0d5',METAL,7)
-                mid.pole(*a,plinth,h-plinth-.25,.269,'d4e5f6',(3.,.54),5)
-        for i in range(2):ledge(m,g,plinth*.44+i*2.13,.154,'859098')
-    else:
-        wall(m,offset(g,-1.35),h-2.42,2.42,'b5bfc1',METAL,True)
-        for a,b,n,L in pairs(g):
-            if L<9:continue
-            m.box(xyz(shift(a,n,.2),h*.5),.55,h-.06,.371,'d4dedc',METAL,d=n)
+    wall(m,offset(g,-1.35),h-2.42,2.42,'b5bfc1',METAL,True)
+    for a,b,n,L in pairs(g):
+        if L<9:continue
+        m.box(xyz(shift(a,n,.2),h*.5),.55,h-.06,.371,'d4dedc',METAL,d=n)
     cap_details(m,offset(g,-2.42),c,h-2.42,.669)
 def terraces(bake,spec,item):
     c=item['centre'];m=bake.cell(c,0)[0];mid=bake.cell(c,2)[0];det=bake.cell(c,3)[0]

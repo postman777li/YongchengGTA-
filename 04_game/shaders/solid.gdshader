@@ -64,8 +64,17 @@ void fragment(){
         base*=on?1.:.075;
     } else if(kind==12){
         base*=lacquer.rgb;
-        rough=.265;spec=.59;metal=.26;
-        glow=sky_glass(n,normalize(CAMERA_POSITION_WORLD-wp),.32)*.34;
+        rough=.208;spec=.67;metal=.39;
+        vec3 eye=normalize(CAMERA_POSITION_WORLD-wp);
+        vec3 envdir=reflect(-eye,n);
+        float grazing=pow(1.-clamp(abs(dot(eye,n)),.0,1.),3.);
+        float reflection=.12+.19*smoothstep(-.19,.34,envdir.y)+.07*noise2(envdir.xz*9.+wp.xz*.017);
+        vec3 sparkle=sky_glass(n,eye,.68);
+        float line=pow(clamp(1.-abs(envdir.y-.09)*8.,.0,1.),4.);
+        base*=mix(.57,1.,smoothstep(-.36,.23,envdir.y))*(.93+.07*abs(n.y));
+        glow=sparkle*(reflection+.63*grazing)+vec3(.038,.041,.046)*line;
+        CLEARCOAT=.66;
+        CLEARCOAT_ROUGHNESS=.21;
     } else if(kind==13){
         base*=.45+6.8*gray(texture(brick,u*vec2(.48,.61)).rgb);
     } else if(kind==14){
@@ -191,6 +200,88 @@ void fragment(){
         base=mix(sky_glass(n,v,.99)*1.34,hue,clamp(.31+.48*edge+foam,0.,1.));
         glow=hue*(.064+.14*edge+dusk*(.29+.16*fleck)+shine*.25+foam*.27);
         spec=.62;rough=.14;metal=.045;
+    }
+    if(kind==26){
+        // Laminated glass, dark dashboard, seats and reflected skyline.
+        vec3 dir=normalize(CAMERA_POSITION_WORLD-wp);
+        float fr=pow(1.-clamp(abs(dot(dir,n)),.0,1.),2.2);
+        vec3 ref=reflect(-dir,n);
+        vec2 local=UV;
+        local.x+=dot(dir,vec3(n.z,0.,-n.x))*.069;
+        float u0=abs(local.x-.5);
+        float seat=panel_mask(vec2(u0-.258,local.y-.136),vec2(.162,.299),vec2(.052));
+        float head=panel_mask(vec2(u0-.258,local.y-.473),vec2(.079,.119),vec2(.029));
+        float mirror=panel_mask(vec2(u0,local.y-.804),vec2(.078,.064),vec2(.021));
+        float trim=1.-smoothstep(.015,.103,min(local.y,1.-local.y));
+        float dash=1.-smoothstep(.062,.143,local.y);
+        float interior=max(seat,max(head,max(mirror*step(.5,code.y),dash)));
+        if(code.y>1.5)interior=.65+.32*max(seat,head);
+        vec3 sky=sky_glass(n,dir,.83);
+        float reflection=noise2(ref.xz*11.22+ref.y*3.8);
+        float shade=mix(.37,.81,smoothstep(.043,.272,ref.y+.15*reflection-.11));
+        float fleck=pow(clamp(1.-abs(ref.y+.19*ref.x-.52)*3.67,0.,1.),5.);
+        glow=sky*((.31+fr*.73)*shade+.107*fleck)+vec3(.058,.066,.073)*(1.-interior)*(1.-.73*dusk);
+        glow*=1.-trim*.47;
+        base=mix(base,sky,.125+fr*.23);
+        rough=.114;spec=.647;metal=.408;
+    }
+    if(kind==25){
+        // Parallax through a shop window. Each pane has a display shelf,
+        // rear stock, lit ceiling and a dark service plinth. Maintain their
+        // direction in world space across neighbouring panes.
+        vec3 view=normalize(CAMERA_POSITION_WORLD-wp);
+        vec3 tang=vec3(n.z,0.,-n.x);
+        float incidence=clamp(abs(dot(n,view)),.045,1.);
+        vec2 slope=vec2(dot(view,tang),view.y)/incidence;
+        vec2 at=vec2(dot(wp,tang),wp.y);
+        float front=pow(incidence,.58);
+        vec2 q=at-slope*2.31;
+        vec2 s=q*vec2(2.26,2.88);
+        float tone=rand2(floor(s)+code.y);
+        vec3 warm=mix(vec3(.752,.439,.218),vec3(.43,.652,.735),step(.61,code.y));
+        float light_level=.53+.4*fract(15.57*code.y);
+        float shelf=1.-smoothstep(.373,.48,abs(fract(s.y)-.5));
+        vec3 packet=mix(warm,vec3(.43,.195,.075),fract(tone*8.13))*(.25+.75*tone);
+        vec3 rear=mix(vec3(.084,.057,.037),packet,.88*shelf*step(.105,fract(s.x)));
+        rear*=smoothstep(.31,.69,q.y)*(1.-smoothstep(2.41,2.77,q.y));
+        float ceiling=smoothstep(2.78,3.02,q.y);
+        float lights=bands(fract(q.x*.67+.153)-.5,.248,.039)*bands(fract(q.y*.88)-.5,.053,.023);
+        rear=mix(rear,warm*(.26+lights*2.3),ceiling);
+        vec2 closeup=at-slope*.81;
+        float ledge=1.-smoothstep(1.02,1.065,closeup.y);
+        float stripe=bands(closeup.y-.956,.025,.014);
+        vec3 counter=mix(vec3(.117,.088,.064),warm*.46,stripe);
+        float jars=step(.253,fract(closeup.x*2.1))*step(1.02,closeup.y)*(1.-smoothstep(1.15,1.37,closeup.y));
+        vec3 room=mix(rear,counter,ledge);
+        room=mix(room,vec3(.44,.27,.14),jars*.84);
+        float frame=max(bands(UV.y-.187,.011,.006),bands(UV.y-.708,.006,.004));
+        float fade=(1.-smoothstep(22.,97.,length(wp-CAMERA_POSITION_WORLD)))*front;
+        vec3 sky=sky_glass(n,view,.77);
+        base=mix(base*.66,sky,.35+.33*(1.-front));
+        glow=mix(warm*.054,room*light_level,fade)*(.44+.84*dusk)+sky*.31;
+        glow*=1.-frame*.65;
+        spec=.52;rough=.18;metal=.27;
+    }
+    if(kind==24){
+        // In-world LED ribbon: the image is computed in UV space on the
+        // facade mesh. Sharp dot rows fade out with distance to avoid moire.
+        vec2 q=UV-vec2(.5);
+        q.x*=1.93;
+        float time=TIME*.237+code.y*1.17;
+        float wave=sin(q.x*2.1+time)*.163+sin(q.x*.94-1.34*time)*.18;
+        float line=abs(q.y+wave);
+        float halo=exp(-line*7.2);
+        float contour=pow(.5+.5*cos(61.*line+time),8.);
+        vec3 left_color=mix(vec3(.025,.054,.115),vec3(.171,.045,.021),step(.5,fract(code.y*.36)));
+        vec3 sky=mix(left_color,vec3(.16,.33,.389),smoothstep(-.36,.26,q.y+wave));
+        float disc=1.-smoothstep(.215,.221,length(q-vec2(.443*sin(time),.012)));
+        vec3 c=mix(sky,vec3(.817,.412,.143),disc*.87);
+        c+=vec3(.76,.455,.18)*halo*(.54+.39*contour);
+        c+=vec3(.093,.178,.251)*exp(-abs(q.y-wave*1.19-.066)*14.);
+        float lit=1.-.37*(1.-smoothstep(.0004,.005,fwidth(UV.y)))*step(.678,fract(UV.y*123.));
+        glow=c*lit*(1.13+dusk*.49);
+        base=c*.18;
+        rough=.38;
     }
     ALBEDO=base;
     ROUGHNESS=rough;

@@ -8,7 +8,7 @@ from time import monotonic
 import os,subprocess,sys
 ROOT=Path(__file__).resolve().parents[1]
 FULL=['plan','signs','assets','posters','leaves','soundscape','props','surfaces','buildings','backdrop','streets','garden_layout','flora',
-      'landmarks','district','alleys','extras','paths','traffic','runtime','footways','atlas_detail','lighting_bake','cameras','audit','ui_fonts']
+      'landmarks','quarter','district','alleys','extras','paths','traffic','runtime','footways','atlas_detail','lighting_bake','cameras','audit','ui_fonts']
 def main(todo):
     if not todo or todo==['full']:todo=FULL
     st=monotonic()

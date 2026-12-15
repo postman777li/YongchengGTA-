@@ -54,6 +54,8 @@ class EmptyArea:
         self.district=sh.union_all([survey.TRACK.buffer(.55),PARK,SQUARE,reservation(),Point(*DONG_GATE).buffer(21.),Point(*STADIUM).buffer(113),self.water.intersection(box(3530,1450,3930,1700)).buffer(33),*self.walks])
         sh.prepare(self.district)
         self.spares=[Point(p['spawn']).buffer(2.3,quad_segs=6) for p in BOOK]+[Point(p).buffer(4.) for p in (BIKE,CAR)]
+        from avenue_plan import sanctuary
+        self.spares.append(sanctuary(w))
         self.reserve=sh.union_all(self.spares);sh.prepare(self.reserve)
         for key in ('streets','trees','district','landmarks',*extra):
             meta=load(BAKE/(key+'.json'))

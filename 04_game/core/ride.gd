@@ -3,6 +3,17 @@ extends RefCounted
 
 # Metres, seconds and radians. Heading is clockwise from north. The artwork
 # faces local +Z so its heading is pi - yaw, with positive local X to the left.
+const Fleet=preload("res://core/fleet.gd")
+var stream0
+var kind:="roadster"
+var paint:=Color.WHITE
+var origin_key:=Fleet.NONE
+var width:=.38
+var half:=.675
+var tire:=.31
+var engine_limit:=30.5
+var power:=1.
+var pedals:=0.
 var ground
 var car:=false
 var p:=Vector2.ZERO
@@ -55,7 +66,7 @@ static func heading(v:Vector2)->float:
 func setup(g,as_car:bool,data:Array):
 	ground=g
 	car=as_car
-	wheelbase=2.73 if car else 1.407
+	set_model("byd" if car else "roadster",Color("315566") if car else Color.WHITE)
 	spawn=Vector2(data[0],data[1])
 	start_yaw=deg_to_rad(data[2])
 	place(spawn,start_yaw)
@@ -84,25 +95,72 @@ func place(point:Vector2,direction:float):
 	locked_direction=0.
 	last_road=p
 
+func set_model(value:String,colour:Color,source:=Fleet.NONE):
+	if not Fleet.TITLES.has(value):return
+	kind=value
+	paint=colour
+	origin_key=source
+	car=not Fleet.foot(kind)
+	var spec:=Fleet.specs(kind)
+	width=spec[0]
+	half=spec[1]
+	wheelbase=spec[2]*2.
+	tire=spec[3]
+	engine_limit=spec[4]
+	power=spec[5]
+	pedals=.0
+	if not pivot:return
+	if body:body.queue_free()
+	for w in wheels:w.queue_free()
+	wheels.clear()
+	make_body()
+	pose(.0)
+
+func title()->String:
+	return Fleet.named(kind)
+
+func passable(point:Vector2,dir:Vector2)->bool:
+	# Rounded door corners, matching the contact hulls in the street simulation.
+	return ground.vehicle_clear(point,dir,car,width-.027,half*.958)
+
+func make_body():
+	var mesh:=kind
+	var axle0:=wheelbase*.5
+	if kind in Fleet.MAKES:mesh+="_body"
+	elif kind in ["mini","wagon","estate","commuter","shuttle"]:mesh+="_shell"
+	body=stream0.model(mesh,pivot)
+	body.set_instance_shader_parameter("lacquer",paint)
+	if kind in Fleet.MAKES or kind=="commuter" or kind=="estate":
+		var style:=kind+"_wheel" if kind in Fleet.MAKES else "sedan_wheel"
+		for z in [-axle0,axle0]:
+			for x in [-1.,1.]:
+				wheels.append(stream0.model(style,pivot,Vector3(x*(width-.113),tire,z)))
+	elif kind in ["mini","wagon","shuttle"]:
+		for z in [-axle0,axle0]:
+			wheels.append(stream0.model(kind+"_axle",pivot,Vector3(0.,tire,z)))
+	elif kind=="roadster":
+		wheels.append(stream0.model("moto_front",pivot,Vector3(0.,.307,.703)))
+		wheels.append(stream0.model("moto_rear",pivot,Vector3(0.,.313,-.704)))
+	elif kind in ["moped","cycle"] and stream0.models.has(kind+"_frame"):
+		body.mesh=stream0.models[kind+"_frame"]
+		for z in [axle0,-axle0]:
+			wheels.append(stream0.model(kind+"_wheel",pivot,Vector3(0.,tire,z)))
+		if kind=="cycle":wheels.append(stream0.model("crank",pivot,Vector3(0.,.306,-.079)))
+	for b in beams:b.position.z=(width+half)-.026
+	if rear:rear.position.z=-(width+half)-.091
+
 func attach(stream,parent:Node3D):
 	root=Node3D.new()
 	root.name="Sedan" if car else "Motorcycle"
 	parent.add_child(root)
 	pivot=Node3D.new()
 	root.add_child(pivot)
-	body=stream.model("sedan" if car else "roadster",pivot)
-	if car:body.set_instance_shader_parameter("lacquer",Color("356779"))
-	if car:
-		for z in [-1.365,1.365]:
-			for x in [-.806,.806]:
-				wheels.append(stream.model("sedan_wheel",pivot,Vector3(x,.335,z)))
-	else:
-		wheels.append(stream.model("moto_front",pivot,Vector3(0.,.307,.703)))
-		wheels.append(stream.model("moto_rear",pivot,Vector3(0.,.313,-.704)))
+	stream0=stream
+	make_body()
 	for x in ([-.54,.54] if car else [.0]):
 		var beam:=SpotLight3D.new()
 		pivot.add_child(beam)
-		beam.position=Vector3(x,.714 if car else .875,2.395 if car else .66)
+		beam.position=Vector3(x,.714 if car else .875,width+half-.009 if car else .66)
 		beam.rotation=Vector3(-.094,PI,0)
 		beam.light_color=Color("ffedc7")
 		beam.spot_range=42. if car else 31.
@@ -114,7 +172,7 @@ func attach(stream,parent:Node3D):
 		beams.append(beam)
 	rear=OmniLight3D.new()
 	pivot.add_child(rear)
-	rear.position=Vector3(0.,.54 if car else .8,-2.52 if car else -1.05)
+	rear.position=Vector3(0.,.54 if car else .8,-(width+half)-.091)
 	rear.light_color=Color("ff3013")
 	rear.omni_range=3.2 if car else 1.9
 	rear.visible=false
@@ -128,7 +186,7 @@ func fwd_speed()->Vector2:
 
 func speed_limit()->float:
 	var t:int=ground.terrain_code(p)
-	if t in [1,8]:return 36. if car else 30.5
+	if t in [1,8]:return engine_limit
 	if t in [5,7]:return 5. if car else 6.
 	return 10.8 if car else 12.4
 
@@ -149,7 +207,7 @@ func exit_point()->Vector2:
 
 func near_dist(at:Vector2)->float:
 	var delta:=at-p
-	var ax:=1.32 if car else .56
+	var ax:=half
 	return (delta-forward()*clampf(delta.dot(forward()),-ax,ax)).length()
 
 func move(dt:float,throttle:float,turn:float,brake:bool,sport:bool):
@@ -161,13 +219,14 @@ func move(dt:float,throttle:float,turn:float,brake:bool,sport:bool):
 	var before:=velocity
 	var v:=absf(velocity)
 	var limit:=speed_limit()
-	var max_speed:float=minf(limit,(35.5 if car else 30.5) if sport else (27.5 if car else 25.4))
+	var max_speed:float=minf(limit,engine_limit*(1. if sport else .77))
 	var intended:=throttle
 	if cruise and throttle>=-.1 and not brake:
 		intended=maxf(throttle,clampf((19.15-v)*.4,.0,1.))
 	elif brake or throttle<-.1:cruise=false
 	braking=brake or (velocity*intended<-.11)
 	var traction:float=(6.9 if car else 8.75) if sport else (5.32 if car else 6.55)
+	traction*=power
 	if brake:
 		velocity=move_toward(velocity,0.,dt*(13.8 if car else 12.4))
 		reverse_wait=.15
@@ -176,7 +235,7 @@ func move(dt:float,throttle:float,turn:float,brake:bool,sport:bool):
 		reverse_wait=.19 if velocity>=-.01 and intended<0. else 0.
 	elif intended<-.1:
 		reverse_wait=maxf(0.,reverse_wait-dt)
-		if reverse_wait<=0.:velocity=maxf(-6.2 if car else -4.31,velocity+intended*dt*3.98)
+		if reverse_wait<=0.:velocity=maxf(-minf(engine_limit*.16,6.2 if car else 4.31),velocity+intended*dt*3.98*power)
 	elif intended>.01:
 		reverse_wait=0.
 		if velocity<max_speed:
@@ -206,14 +265,14 @@ func move(dt:float,throttle:float,turn:float,brake:bool,sport:bool):
 			var a:=yaw+dy/iters
 			var h:=bearing(a)
 			var q:=p+bearing((yaw+a)*.5)*travel/iters
-			if not ground.vehicle_clear(q,h,car):
+			if not passable(q,h):
 				# Preserve tangential motion against walls. Head-on contact stops
 				# at the last valid pose and permits immediately reversing away.
 				var n:Vector2=ground.hit
 				var displacement:=q-p
 				var sliding:=displacement.slide(n)
 				var glide:=p+sliding+n*.012
-				if sliding.length_squared()>displacement.length_squared()*.68 and ground.vehicle_clear(glide,forward(),car):
+				if sliding.length_squared()>displacement.length_squared()*.68 and passable(glide,forward()):
 					p=glide
 					covered+=sliding.length()
 					velocity*=.959
@@ -232,7 +291,8 @@ func move(dt:float,throttle:float,turn:float,brake:bool,sport:bool):
 				yaw=wrapf(a,-PI,PI)
 				p=q
 				covered+=absf(travel)/iters
-	wheel_spin=wrapf(wheel_spin+covered*signf(before+velocity)/(.335 if car else .31),-PI,PI)
+	wheel_spin=wrapf(wheel_spin+covered*signf(before+velocity)/tire,-PI,PI)
+	if kind=="cycle":pedals=wrapf(pedals+covered*signf(before+velocity)*1.186,-PI,PI)
 	distance+=covered
 	idle=idle+dt if absf(velocity)<.1 else 0.
 	var slope:=forward()*wheelbase*.5
@@ -264,7 +324,7 @@ func park():
 	brake_intensity=.0
 
 func reset():
-	if ground.vehicle_clear(safe_pos,bearing(safe_yaw),car):place(safe_pos,safe_yaw)
+	if passable(safe_pos,bearing(safe_yaw)):place(safe_pos,safe_yaw)
 	else:place(spawn,start_yaw)
 	repair_count+=1
 
@@ -276,11 +336,14 @@ func pose(dusk:float):
 	body.set_instance_shader_parameter("brake",brake_intensity)
 	for i in wheels.size():
 		var wh=wheels[i]
-		var front:bool=i>=2 if car else i==0
+		if kind=="cycle" and i==2:
+			wh.rotation.x=pedals
+			continue
+		var front:bool=i>=(wheels.size()>>1) if car else i==0
 		wh.basis=Basis(Vector3.UP,-angle if front else 0.)*Basis(Vector3.RIGHT,wheel_spin)
 	for b in beams:
-		b.visible=dusk>.36 and active
+		b.visible=dusk>.36 and active and kind!="cycle"
 		b.light_energy=lerpf(.0,4.3,smoothstep(.36,.91,dusk))
-	rear.visible=dusk>.41 and active and brake_intensity>.08
+	rear.visible=dusk>.41 and active and kind!="cycle" and brake_intensity>.08
 	rear.light_energy=dusk*brake_intensity*1.04
 

@@ -174,7 +174,7 @@ def build(extra=True):
     front_shop(bake);fittings(bake);traffic(bake)
     if extra:
         import importlib.util as iu,importlib
-        for file in ['flora','street_tools','vehicles','people','special','local_assets','residences','tower_garden','breakfast','sidewalls','towncars','civic','yards']:
+        for file in ['flora','street_tools','vehicles','people','special','local_assets','residences','tower_garden','breakfast','sidewalls','towncars','marques','shuttle','civic','yards']:
             if iu.find_spec(file):
                 script=importlib.import_module(file)
                 if hasattr(script,'assets'):script.assets(bake)

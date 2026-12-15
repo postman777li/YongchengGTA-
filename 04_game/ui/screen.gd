@@ -8,29 +8,32 @@ const BRUSH:Font=preload("res://assets/fonts/ink.ttf")
 const CHART:Texture2D=preload("res://assets/chart.png")
 const LocalMap=preload("res://ui/local_map.gd")
 var detail_atlas=LocalMap.new()
+var dest=preload("res://ui/destinations.gd").new()
 const Book=preload("res://ui/book.gd")
 var book=Book.new()
 const Ground=preload("res://core/ground.gd")
 const Route=preload("res://core/guide.gd")
-const PAPER=Color("f5efd9")
-const GOLD=Color("ecc98e")
-const IVORY=Color("fffaf0")
-const WASH=Color("b7c5ba")
-const RED=Color("d45034")
-const DARK=Color("14272a")
-const LIGHT=Color("abc7b1")
-const WATER=Color("247777")
-const TEAL=Color("275655")
+const PAPER=Color("e9e9e7")
+const GOLD=Color("ffd23e")
+const IVORY=Color("faf9f6")
+const WASH=Color("bcbdbd")
+const RED=Color("de5038")
+const DARK=Color("191a1b")
+const LIGHT=Color("c4c5c5")
+const WATER=Color("435669")
+const TEAL=Color("404142")
 const CLEAR=Color(0,0,0,0)
-const INK=Color("0c2022")
+const INK=Color("111214")
+var status=preload("res://ui/status.gd").new()
+var front=preload("res://ui/front.gd").new()
 const CHART_CORNER=Vector2(-6656.,-5888.)
 const RATIO=4096./14336.
 const MINI_SIZE=112.
 const ZOOM_LEVELS:=[.067,.091,.139,.21,.32,.49,.73,1.08,1.62,2.43,3.67,5.41]
 const COMMANDS=[
-	["W A S D","移动 / 驾驶"],["鼠标 / 滚轮","环顾 / 视距"],["Shift","奔跑 / 车辆加速"],["空格","跳跃 / 制动"],["F","上下车"],["C","切换视角"],
-	["M","地图与快速到达"],["G","隐藏或显示指引"],["N","白天 / 傍晚"],["R","脱困 / 回岸"],["P","自由拍照"],["F5","保存进度"],
-	["1 / 2","调来摩托 / 轿车"],["Q","鸣笛 / 查看介绍"],["Tab","按住回看"],["T","推荐路线辅助驾驶"],["H","界面开关"],["Esc","暂停 / 返回"],["B","手记 / 活动 / 相册"],["J","车辆定速巡航"],["F11","切换全屏"]]
+	["W A S D","步行 / 驾驶"],["鼠标 / 滚轮","环顾 / 视距"],["Shift","奔跑 / 加速"],["空格","跳跃 / 制动"],["F","上下车 / 接管车辆"],["1 / 2","调来两轮车 / 汽车"],["T","辅助驾驶"],["J","定速巡航"],["Tab","回看"],
+	["M","地图 / 双击传送"],["/","地图搜索"],["B","手记 / 活动 / 相册"],["Q","查看地点 / 鸣笛"],["E / 左键","出拳"],["右键","按住防守"],["K","夜航银行 / 放弃"],["U","喝汤恢复体力"],["I / L","接单或结束 / 换漆"],
+	["G","开关路线指引"],["C","切换视角"],["N / Y","昼暮 / 阵雨"],["R","脱困 / 回岸"],["P","拍照模式"],["H","隐藏界面"],["F5","保存进度"],["F11","全屏"],["Esc","暂停 / 返回"]]
 var game
 var boxes:=[]
 var focus:=0
@@ -85,7 +88,10 @@ var saved_anim:=.0
 
 func setup(root):
 	game=root
+	front.setup(self)
+	status.setup(self)
 	book.setup(self,root)
+	dest.setup(self,root)
 	add_child(detail_atlas)
 	detail_atlas.setup(self)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -102,9 +108,16 @@ func announce(text:String):
 func location(title:String,sub:=""):
 	label=title
 	label_sub=sub
+	var parts:=String(sub).split("/",false)
+	if parts.size()>=2 and parts[-1].strip_edges()==title:
+		label_sub=parts[0].strip_edges()
+	elif sub==title or (String(sub).length()>1 and String(title).ends_with(sub)):
+		label_sub=""
 	label_time=4.2
 
 func refresh():
+	if game:front.scene(game.state)
+	if game and game.state!="map":dest.hide_map()
 	hot=""
 	focus=0
 	active_list=[]
@@ -119,6 +132,7 @@ func tick(dt:float):
 	detail_atlas.step()
 	elapsed+=dt
 	state_clock+=dt
+	front.tick(dt)
 	if game.state=="title":title_clock+=dt
 	flash_time=maxf(.0,flash_time-dt)
 	saved_anim=maxf(.0,saved_anim-dt)
@@ -131,6 +145,7 @@ func tick(dt:float):
 			var nav=game.nav
 			_place_near=game.event_id
 			_car_near=actor.closest()
+			status.update_address()
 			_road=nav.active_road
 			_nearby=nav.points[nav.near].name if nav.near>=0 else ""
 			if _road.is_empty():_road=_nearby
@@ -146,6 +161,7 @@ func go_map():
 	zoom_level=0
 	draglength=.0
 	quick_map=false
+	dest.show_map()
 
 func find_action(point:Vector2)->String:
 	for i in range(boxes.size()-1,-1,-1):
@@ -170,30 +186,38 @@ func move_pointer(pos:Vector2):
 
 func receive(e:InputEvent)->String:
 	if e is InputEventMouseMotion:
+		front.last_pad=false
 		move_pointer(e.position)
 	if e is InputEventMouseButton:
 		var pos:Vector2=e.position
 		move_pointer(pos)
+		if e.button_index==MOUSE_BUTTON_LEFT and game.state in ["title","pause","settings","help","about"]:
+			if not e.pressed:return front.release(hot)
+			if hot!="":front.press(hot)
+			return ""
 		if not e.pressed:
-			if e.button_index==MOUSE_BUTTON_LEFT:mapdrag=false
+			if e.button_index==MOUSE_BUTTON_LEFT:
+				if mapdrag and draglength<=5. and maprect.has_point(pos):dest.click(world_at(pos))
+				mapdrag=false
 			return ""
 		if game.state=="journal" and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			book.move(-1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
+			return ""
+		if game.state=="map" and pos.x<415. and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			dest.scroll(-3 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 3)
 			return ""
 		if game.state=="map" and maprect.has_point(pos):
 			if e.button_index==MOUSE_BUTTON_WHEEL_UP or e.button_index==MOUSE_BUTTON_WHEEL_DOWN:
 				zoom_map(1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else -1,pos)
 				return ""
 			if e.button_index==MOUSE_BUTTON_RIGHT:
-				var p:=world_at(pos)
-				if not game.actor.valid_position(p) or game.ground.terrain_code(p)==6:
-					announce("请在已建城区或联络路内设置标记")
-				else:
-					game.outings.cancel()
-					game.pilot.active=false
-					game.nav.attach_pin(p,game.actor.p,"自选位置",-1,game.actor.active>=0)
-					game.nav.show_way=true
-					announce("已标记目的地，按 M 返回")
+				dest.click(world_at(pos),true)
+				return ""
+			if e.button_index==MOUSE_BUTTON_LEFT and e.double_click and (hot.is_empty() or hot.begins_with("poi_") or hot.begins_with("spot")):
+				mapdrag=false
+				if hot.is_empty():dest.click(world_at(pos))
+				else:dest.action(hot)
+				if not dest.selected.is_empty():return "travel"
 				return ""
 			if e.button_index==MOUSE_BUTTON_LEFT and hot=="":
 				mapdrag=true
@@ -203,12 +227,15 @@ func receive(e:InputEvent)->String:
 		if e.button_index==MOUSE_BUTTON_LEFT:return hot
 	if e is InputEventKey and e.pressed and not e.echo:
 		var key:=int(e.keycode)
+		if game.state=="title" and key in [KEY_LEFT,KEY_RIGHT]:
+			game.title_shot.switch_view(-1 if key==KEY_LEFT else 1)
+			return ""
 		if game.state=="journal" and book.key(key):return ""
 		if key in [KEY_DOWN,KEY_UP,KEY_S,KEY_W,KEY_TAB]:
 			var n:=1 if key in [KEY_DOWN,KEY_S,KEY_TAB] else -1
 			if game.state=="map":
-				sel=posmod(sel+n,game.nav.points.size())
-				return "spot"+str(sel)
+				dest.step(n)
+				return ""
 			if active_list.size():
 				focus=posmod(focus+n,active_list.size())
 				hot=active_list[focus]
@@ -221,12 +248,20 @@ func receive(e:InputEvent)->String:
 				KEY_F:return "travel"
 				KEY_ENTER,KEY_SPACE,KEY_KP_ENTER:return "navigate"
 				KEY_HOME:return "all"
+				KEY_PAGEUP:return "map_prev"
+				KEY_PAGEDOWN:return "map_next"
 				KEY_Q:return "marks"
 				KEY_BACKSPACE,KEY_DELETE:return "cancelnav"
 		if (key==KEY_RIGHT or key==KEY_LEFT) and game.state=="settings" and active_list.size():
 			return active_list[focus]+("_prev" if key==KEY_LEFT else "")
 		if key in [KEY_ENTER,KEY_SPACE,KEY_KP_ENTER]:
-			if active_list.size()>0:return active_list[clampi(focus,0,active_list.size()-1)]
+			if active_list.size()>0:
+				var selected:String=active_list[clampi(focus,0,active_list.size()-1)]
+				if selected in front.disabled:
+					game._effect("ui_error")
+					return ""
+				front.press_age=.124
+				return selected
 	return ""
 
 func map_scale()->float:
@@ -245,6 +280,7 @@ func pin(q:Vector2)->Vector2:
 	return maprect.get_center()+(q-origin)*map_scale()
 
 func map_action(key:String)->bool:
+	if dest.action(key):return true
 	if key.begins_with("note_") and not game.from_title:
 		var index:=clampi(int(key.trim_prefix("note_")),0,game.ground.guide.event.size()-1)
 		var it:Array=game.ground.guide.event[index]
@@ -263,12 +299,6 @@ func map_action(key:String)->bool:
 			zoom_level=8
 			marks_enabled=true
 		else:marks_enabled=not marks_enabled
-		return true
-	if key.begins_with("spot"):
-		sel=clampi(int(key.trim_prefix("spot")),0,game.nav.points.size()-1)
-		game.nav.chosen=sel
-		origin=Route.loc(game.nav.points[sel].p)
-		if zoom_level<4:zoom_level=4
 		return true
 	match key:
 		"map_zoom_in":zoom_map(1,maprect.get_center())
@@ -289,7 +319,7 @@ func map_action(key:String)->bool:
 				zoom_level=6
 				game.pilot.active=false
 				game.nav.show_way=true
-				game.nav.attach_pin(v.p,game.actor.p,"轿车" if i==1 else "摩托",i,game.actor.active>=0)
+				game.nav.attach_pin(v.p,game.actor.p,v.title(),i,game.actor.active>=0)
 				announce("停车位置已标在地图上")
 		_:return false
 	return true
@@ -303,6 +333,7 @@ func _draw():
 		"title":title()
 		"play":
 			if not hidden_hud:heads()
+		"bank":game.bank.draw(self)
 		"pause":pause()
 		"settings":settings()
 		"map":atlas()
@@ -318,6 +349,7 @@ func _draw():
 			button("quit","退出",Rect2(105,364,230,56),true)
 	if flash_time>.0 and not game.shutter and game.state in ["play","photo","map","settings","pause"]:
 		toast()
+	front.sweep()
 	if game.black>.001:draw_rect(Rect2(Vector2.ZERO,size),Color(.021,.043,.047,game.black))
 
 func txt(s:String,x:float,y:float,sz:=21,col:=PAPER,w:float=-1.,align:=HORIZONTAL_ALIGNMENT_LEFT,font:Font=FACE,shade:=false):
@@ -345,6 +377,7 @@ func lines(s:String,x:float,y:float,width:float,sz:=20,col:=WASH,spacing:=30.)->
 	return y
 
 func rect(r:Rect2,col:Color,radius:=4,border:=CLEAR,width:=1):
+	radius=mini(1,radius)
 	if radius<1 and border==CLEAR:
 		draw_rect(r,col)
 		return
@@ -361,6 +394,8 @@ func rect(r:Rect2,col:Color,radius:=4,border:=CLEAR,width:=1):
 	draw_style_box(_cache[key],r)
 
 func wash(r:Rect2,a:Color,b:Color,vertical:=false):
+	if a.a==0.:a=Color(b,.0)
+	if b.a==0.:b=Color(a,.0)
 	var p:=r.position
 	var e:=r.end
 	draw_polygon(PackedVector2Array([p,Vector2(e.x,p.y),e,Vector2(p.x,e.y)]),PackedColorArray([a,a if vertical else b,b,b if vertical else a]))
@@ -373,13 +408,18 @@ func track(id:String,r:Rect2,key:=true)->bool:
 
 func button(id:String,title0:String,r:Rect2,emphasis:=false,key:=true,sz:=21):
 	var over:=track(id,r,key)
-	var bg:=RED if emphasis else Color("264144")
-	var fg:=IVORY
-	if over:
-		bg=PAPER
-		fg=INK
-	rect(r,bg,5)
-	txt(title0,r.position.x,r.get_center().y+sz*.355,sz,fg,r.size.x,HORIZONTAL_ALIGNMENT_CENTER,font_bold)
+	var t:=front.lit(id)
+	var push:bool=front.pressed==id
+	var selected:=emphasis or over
+	var fg:=INK if selected else IVORY
+	var bg:=GOLD if emphasis else Color("252629")
+	if over:bg=IVORY if not push else GOLD
+	var base:=r.position+Vector2(t*3.,2. if push else .0)
+	var ext:=r.size
+	var corners:=PackedVector2Array([base,base+Vector2(ext.x,0.),base+ext-Vector2(6.,.0),base+Vector2(.0,ext.y)])
+	draw_colored_polygon(corners,bg)
+	if over:draw_rect(Rect2(base,Vector2(4.,ext.y)),GOLD)
+	txt(title0,base.x+1.,base.y+ext.y*.5+sz*.355,sz,fg,r.size.x-3.,HORIZONTAL_ALIGNMENT_CENTER,font_bold)
 
 func keycap(s:String,p:Vector2,width:=36.,tone:=PAPER):
 	rect(Rect2(p,Vector2(width,29.)),Color(1.,1.,1.,.082),5,Color(tone,.52))
@@ -397,95 +437,36 @@ func salt(p:Vector2,w:float,col:Color=GOLD):
 	draw_colored_polygon(PackedVector2Array([p+Vector2(-4.,.0),p+Vector2(.0,-4.),p+Vector2(4.,.0),p+Vector2(.0,4.)]),col)
 
 func toast():
-	var a:=minf(1.,flash_time*3.)
-	var w:=text_width(flash,20)+65.
-	var y:=size.y-149.-a*8.
-	if game.state=="play" and game.actor.active>=0:y=size.y-220.-a*8.
-	if game.state=="settings":y=14.-a*8.
-	if game.state=="map":y=107.-a*8.
-	rect(Rect2((size.x-w)*.5,y,w,48.),Color(.037,.086,.096,.91*a),8)
-	txt(flash,0.,y+31.,20,Color(PAPER,a),size.x,HORIZONTAL_ALIGNMENT_CENTER)
+	var alpha:=minf(1.,flash_time*3.)
+	var max_width:=size.x-558.
+	var width:=minf(text_width(flash,20)+68.,max_width)
+	var y:=size.y-102.-alpha*8.
+	if game.state=="settings" or game.state=="map":y=24.
+	if game.state=="pause":y=size.y-185.
+	var x:=(size.x-width)*.5
+	var bg:=Color(.025,.026,.028,.851*alpha)
+	wash(Rect2(x-59.,y,61.,49.),CLEAR,bg)
+	draw_rect(Rect2(x+2.,y,width-4.,49.),bg)
+	wash(Rect2(x+width-2.,y,61.,49.),bg,CLEAR)
+	txt(flash,x,y+32.,20,Color(PAPER,alpha),width,HORIZONTAL_ALIGNMENT_CENTER,font_bold,true)
 
 func loading():
-	draw_rect(Rect2(Vector2.ZERO,size),INK)
-	var mid:=size*.5
-	txt("永城",mid.x-113.,mid.y-21.,97,PAPER,190.,HORIZONTAL_ALIGNMENT_CENTER,BRUSH)
-	logo(mid+Vector2(87.,-83.),.79)
-	var loading_text:="沿着沱河，回到熟悉的街口"
-	if game.state=="traveling":
-		loading_text="正在前往  "+game.nav.points[sel].name
-	var p:=clampf(game.percent,.0,1.)
-	rect(Rect2(mid+Vector2(-189.,67.),Vector2(378.,3.)),Color("35494a"),1)
-	rect(Rect2(mid+Vector2(-189.,67.),Vector2(maxf(p*378.,1.),3.)),GOLD,1)
-	txt(loading_text,0,mid.y+31.,19,WASH,size.x,HORIZONTAL_ALIGNMENT_CENTER)
-	txt("%02d   /   100"%roundi(100.*p),0.,mid.y+109.,16,GOLD,size.x,HORIZONTAL_ALIGNMENT_CENTER)
-	txt("河南  ·  永城       /       离线漫游",0.,size.y-62.,17,WASH,size.x,HORIZONTAL_ALIGNMENT_CENTER)
+	front.loading()
 
 func title():
-	var w:=size.x
-	var h:=size.y
-	var x:=maxf(95.,size.x*.069)
-	var y:=h*.5-287.
-	var saved:bool=not game.store.snapshot.is_empty()
-	wash(Rect2(.0,.0,w*.74,h),Color(.017,.056,.058,.936),Color(.012,.05,.043,.0))
-	wash(Rect2(.0,h*.652,w,h*.348),CLEAR,Color(.0,.019,.022,.7),true)
-	txt("河 南     /     豫 东",x+7,y+1.,19,GOLD)
-	salt(Vector2(x+177.,y-6.),123.)
-	txt("永城",x-10.,y+151.,158,IVORY,-1.,0,BRUSH)
-	logo(Vector2(x+315.,y+48.),.89)
-	bold("老 城    与    新 城",x+6,y+216.,33,PAPER)
-	txt("Y O N G C H E N G     /     T W I N   T O W N S",x+8,y+253.,15,Color("c7c8b2"))
-	var list=[["start","继续漫游" if saved else "开始漫游",""],["choose","选择起点",""],["settings","游戏设置",""],["about","制作与资料",""],["quit","退出游戏",""]]
-	var base_y:=y+314.
-	for i in list.size():
-		var it:Array=list[i]
-		var row:=Rect2(x+3.,base_y+i*58.,353.,49.)
-		var is_hot:=track(it[0],row)
-		if is_hot or i==0:
-			wash(row,Color(.88,.83,.71,.94) if is_hot else Color(.064,.144,.139,.61),Color(.88,.83,.71,.0) if is_hot else CLEAR)
-			draw_rect(Rect2(row.position,Vector2(4.,49.)),RED if is_hot else GOLD)
-		var c:=DARK if is_hot else (PAPER if i<2 else Color("c3cabe"))
-		bold(it[1],x+(29. if is_hot else 20.),row.position.y+34,24 if i==0 else 21,c)
-		if is_hot:
-			var mid:=Vector2(x+205.+3.*sin(elapsed*2.),row.position.y+25.)
-			draw_line(mid-Vector2(17.,0.),mid,c,1.6,true)
-			draw_line(mid-Vector2(6.,6.),mid,c,1.6,true)
-			draw_line(mid+Vector2(-6.,6.),mid,c,1.6,true)
-	if saved:txt("上次漫游    "+game.store.stamp,x+6.,base_y+329.,17,Color("d0c6ac"))
-	txt("单机漫游        "+str(ProjectSettings.get_setting("application/config/version")),x+6.,h-52.,16,Color("b8bda9"))
-	txt(game.title_caption,0.,h-76.,24,PAPER,w-93.,HORIZONTAL_ALIGNMENT_RIGHT,BRUSH,true)
-	txt("游戏内实景     /     部分街景为估算复原",0.,h-45.,15,Color("d1d1c3"),w-93.,HORIZONTAL_ALIGNMENT_RIGHT,FACE,true)
+	front.title()
 
 func pause():
-	var x:=maxf(103.,size.x*.075)
-	var y:=size.y*.5-299.
-	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.052,.061,.42))
-	wash(Rect2(0.,0.,size.x*.61,size.y),Color(.02,.067,.077,.94),CLEAR)
-	txt("稍作停留",x-4.,y+64.,66,PAPER,-1.,0,BRUSH)
-	txt(game.nav.region+"     /     "+_road,x+2.,y+112.,23,GOLD)
-	salt(Vector2(x+3.,y+141.),355.,Color(WASH,.55))
-	var entries=[["resume","继续漫游"],["map","双城地图"],["journal","街巷手记     B"],["photo","进入拍照"],["settings","游戏设置"],["help","操作说明"],["save","保存进度"],["title","保存并回到标题"],["quit","保存并退出"]]
-	for i in entries.size():
-		var r:=Rect2(x,y+168.+i*51.5,336.,47.)
-		var on:=track(entries[i][0],r)
-		if on:
-			rect(r,PAPER,4)
-			draw_rect(Rect2(r.position,Vector2(4.,48.)),RED)
-		bold(entries[i][1],x+19.,r.position.y+32.,22,DARK if on else PAPER)
-	var delta:float=game.actor.travelled+game.actor.driven+game.actor.ridden
-	txt("沿途足迹    "+str(game.nav.visits.size())+" / "+str(game.nav.points.size())+"      ·      "+Route.meters(delta),x+3.,y+673.,18,WASH)
-	keycap("Esc",Vector2(size.x-177.,59.),53.)
-	txt("返回",size.x-112.,81.,18,PAPER)
-
+	front.pause()
 
 func frame(title0:String,sub:String,height:=690.,width:=965.)->Rect2:
-	draw_rect(Rect2(Vector2.ZERO,size),Color(.013,.041,.049,.68))
-	var area:=Rect2((size-Vector2(width,height))*.5,Vector2(width,height))
-	rect(area,Color("12282bef"),11,Color("496264"))
-	draw_rect(Rect2(area.position+Vector2(3.,54.),Vector2(4.,56.)),RED)
-	txt(title0,area.position.x+54.,area.position.y+91.,48,IVORY,-1.,0,BRUSH)
-	txt(sub,area.position.x+56.,area.position.y+133.,18,WASH)
-	salt(area.position+Vector2(57.,161.),width-114.,WASH)
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.017,.019,.022,.55))
+	var area:=Rect2(Vector2(maxf(42.,size.x*.037),maxf(30.,(size.y-height)*.46)),Vector2(width,height))
+	wash(Rect2(.0,.0,size.x*.944,size.y),Color(.025,.026,.032,.985),Color(.026,.026,.026,.22))
+	var p:=area.position+Vector2(55.,.0)
+	txt(title0,p.x,p.y+86.,48,IVORY,-1.,0,front.TITLE)
+	txt(sub,p.x+2.,p.y+131.,18,WASH)
+	draw_rect(Rect2(p.x,p.y+157.,67.,3.),GOLD)
 	return area
 
 func settings():
@@ -508,15 +489,18 @@ func settings():
 		var on:=track(it[0],r)
 		var value:String=str(it[2])
 		if typeof(it[2])==TYPE_BOOL:value="开启" if it[2] else "关闭"
-		rect(r,Color("385558") if on else Color("1e393b"),5)
-		txt(it[1],p.x+14.,p.y+32.,20,IVORY)
+		if on:
+			wash(r,Color(.915,.914,.883,.18),Color(1.,1.,1.,.023))
+			draw_rect(Rect2(p.x,p.y+10.,3.,28.),GOLD)
+		draw_rect(Rect2(p.x,p.y+49.,r.size.x-24.,1.),Color(1.,1.,1.,.126))
+		txt(it[1],p.x+14.+front.lit(it[0])*6.,p.y+32.,20,IVORY if on else PAPER)
 		bold(value,p.x+208.,p.y+32.,20,GOLD,176.,HORIZONTAL_ALIGNMENT_CENTER)
 		var left_box:=Rect2(p+Vector2(183.,4.),Vector2(37.,40.))
 		var right_box:=Rect2(p+Vector2(382.,4.),Vector2(48.,40.))
 		var prev:=track(it[0]+"_prev",left_box,false)
 		var next:=track(it[0]+"_next",right_box,false)
-		if prev:rect(left_box,Color("4c6963"),4)
-		if next:rect(right_box,Color("4c6963"),4)
+		if prev:rect(left_box,Color("675730"),4)
+		if next:rect(right_box,Color("675730"),4)
 		txt("−",left_box.position.x,p.y+32.,23,LIGHT,left_box.size.x,HORIZONTAL_ALIGNMENT_CENTER)
 		txt("+",right_box.position.x,p.y+31.,24,LIGHT,right_box.size.x,HORIZONTAL_ALIGNMENT_CENTER)
 	txt("方向键选择、调整    /    F11 切换全屏    /    N 切换昼暮",x,y+450.,17,WASH)
@@ -524,17 +508,17 @@ func settings():
 	button("back","完成",Rect2(area.end.x-243.,y+481.,185.,54.),true)
 
 func help_page():
-	var area:=frame("漫游手册","在牌坊街南口往右后方走十几米，靠近红色摩托按 F 上车，再按 T 试乘到新城。",751.,1117.)
-	var p:=area.position+Vector2(56.,194.)
+	var area:=frame("操作指南","在地图上双击任意位置即可到达。输入路名、小区或学校，可查找具体地点。",785.,1286.)
+	var p:=area.position+Vector2(56.,186.)
 	for i in COMMANDS.size():
-		var q:=p+Vector2(floorf(i/7.)*346.,(i%7)*47.)
+		var q:=p+Vector2(floorf(i/9.)*392.,(i%9)*44.)
 		var pair:Array=COMMANDS[i]
-		keycap(pair[0],q,120.,GOLD)
-		txt(pair[1],q.x+134.,q.y+22.,18,IVORY)
-	salt(p+Vector2(.0,340.),1002.,WASH)
-	lines("打开地图后可以逐站前往，也能直接选择起点。老城到新城建议经过连栾线和沱河桥。车辆靠右行驶，停车后再按 F。想下水时，请在地图中找「沱滨水岸」。岸边体验区由游戏虚构。",p.x,p.y+385.,986.,19,WASH,33.)
-	button("back","知道了",Rect2(area.end.x-264.,area.end.y-96.,207.,54.),true)
-	txt("按 B 送早餐、计时环游，或查看曾经拍下的风景。",p.x,area.end.y-63.,17,GOLD)
+		keycap(pair[0],q,121.,GOLD)
+		txt(pair[1],q.x+133.,q.y+22.,18,IVORY)
+	draw_rect(Rect2(p+Vector2(.0,416.),Vector2(1149.,1.)),Color(WASH,.4))
+	lines("手柄用左摇杆移动，右摇杆环顾。Y 上下车，B 出拳，LB 防守，A 跳跃或制动，RT 加速，LT 减速，车上按 RB 接单，停稳按 X 交接。十字键上进入夜航银行。地图内按 Y 传送。",p.x,p.y+455.,1139.,18,WASH,31.)
+	button("back","返回",Rect2(area.end.x-258.,area.end.y-74.,194.,52.),true)
+	txt("I  上车接单，停稳按 Q 交接。传送或下车将结束本单。",p.x,area.end.y-39.,18,GOLD)
 
 func about():
 	var a:=frame("永城 · 老城与新城","可在本机离线探索的永城街区与道路，画面均为实时生成。",730.,1058.)
@@ -595,10 +579,10 @@ func route_marks():
 func mark_vehicle(p:Vector2,i:int,big:=true):
 	var r:=15. if big else 10.
 	draw_circle(p+Vector2(.0,1.),r+1.5,Color("fffbf1"))
-	draw_circle(p,r,Color("346586") if i==1 else Color("ae5834"))
+	draw_circle(p,r,Color("2b2d30") if i==1 else Color("60522b"))
 	if big:
-		txt("车" if i==1 else "摩",p.x-r,p.y+6.,16,IVORY,r*2.,HORIZONTAL_ALIGNMENT_CENTER,font_bold)
-	else:txt("车" if i==1 else "摩",p.x-r,p.y+4.,12,IVORY,r*2.,HORIZONTAL_ALIGNMENT_CENTER)
+		txt("车" if i==1 else "骑",p.x-r,p.y+6.,16,IVORY,r*2.,HORIZONTAL_ALIGNMENT_CENTER,font_bold)
+	else:txt("车" if i==1 else "骑",p.x-r,p.y+4.,12,IVORY,r*2.,HORIZONTAL_ALIGNMENT_CENTER)
 
 func local_notes():
 	var placed:=[]
@@ -679,13 +663,14 @@ func atlas():
 			var t:=pin(item[0])
 			if maprect.grow(-38.).has_point(t):txt(item[1],t.x-85.,t.y+8.,30,Color("507970"),170.,HORIZONTAL_ALIGNMENT_CENTER,BRUSH)
 	route_marks()
+	dest.map_labels()
 	for i in nav.points.size():
 		var value:Dictionary=nav.points[i]
 		var p:=pin(Route.loc(value.p))
 		if not maprect.grow(-19.).has_point(p):continue
 		if zoom_level<=1 and i in [2,3,8,11] and i!=sel:continue
 		var button_id:="spot"+str(i)
-		var selected:bool=i==sel
+		var selected:bool=i==sel and dest.selected.has("id")
 		var tone:Color=RED if selected else (TEAL if i in nav.visits else Color("465751"))
 		var over:=track(button_id,Rect2(p-Vector2.ONE*16.,Vector2.ONE*32.),false)
 		draw_circle(p,18. if selected else 15.,Color(IVORY,.84))
@@ -701,7 +686,7 @@ func atlas():
 				rect(r,Color(IVORY,.92) if not selected else tone,5)
 				txt(s,r.position.x+11.,r.position.y+20.,16,INK if not selected else IVORY)
 				track(button_id,r,false)
-	if zoom_level>=5:
+	if zoom_level>=5 and not game.from_title:
 		for i in 2:
 			var q:=pin(p0.rides[i].p)
 			if p0.active!=i and maprect.grow(-17.).has_point(q):
@@ -709,12 +694,12 @@ func atlas():
 				track("auto" if i==1 else "bike",Rect2(q-Vector2.ONE*14.,Vector2.ONE*28.),false)
 	if marks_enabled and not game.from_title and zoom_level>=7:local_notes()
 	var here:=pin(p0.p)
-	if maprect.grow(-16.).has_point(here):
+	if not game.from_title and maprect.grow(-16.).has_point(here):
 		draw_circle(here,20.+sin(elapsed*3.)*3.,Color(.117,.32,.415,.21))
 		draw_marker(here,14.,Color("182f4a"),p0.view)
 	wash(Rect2(left_width,0.,w-left_width,120.),Color(.87,.85,.8,.85),CLEAR,true)
 	rect(Rect2(left_width+28.,26.,302.,45.),Color(IVORY,.95),6)
-	bold("永城     /     游览示意图",left_width+48.,56.,20,TEAL)
+	bold("永城     /     街区索引",left_width+48.,56.,20,TEAL)
 	if not game.from_title:
 		var visible_marks:=marks_enabled and zoom_level>=7
 		var mlabel:="见闻  %02d / %02d     Q"%[game.encounters.size(),game.ground.guide.event.size()]
@@ -725,13 +710,13 @@ func atlas():
 	draw_circle(Vector2(w-62.,149.),27.,Color(IVORY,.95))
 	draw_marker(Vector2(w-62.,154.),13.,RED,0.)
 	bold("北",w-79.,137.,14,DARK,34.,HORIZONTAL_ALIGNMENT_CENTER)
-	for i in 2:
+	for i in (0 if game.from_title else 2):
 		var r:=Rect2(left_width+28.+i*158.,h-113.,149.,48.)
 		var hot0:=track("auto" if i==1 else "bike",r,false)
 		rect(r,IVORY if not hot0 else GOLD,6)
 		mark_vehicle(r.position+Vector2(26.,24.),i)
-		txt("找轿车" if i==1 else "找摩托",r.position.x+55.,r.position.y+31.,18,INK)
-	if nav.target!=-1:
+		txt("找汽车" if i==1 else "找两轮车",r.position.x+55.,r.position.y+31.,18,INK)
+	if not game.from_title and nav.target!=-1:
 		button("cancelnav","取消路线",Rect2(left_width+346.,h-113.,139.,48.),false,false,18)
 	if not game.from_title and p0.p.distance_to(Route.loc(nav.points[7].p))<86.:
 		button("loop","绕行新城一圈",Rect2(w-255.,h-113.,217.,48.),false,false,18)
@@ -744,38 +729,8 @@ func atlas():
 	var start0:=end0-Vector2(len0,0.)
 	draw_polyline(PackedVector2Array([start0-Vector2(0.,7.),start0,end0,end0-Vector2(0.,7.)]),TEAL,2.,true)
 	bold(str(int(step))+" 米",w-192.,h-41.,15,TEAL,141.,HORIZONTAL_ALIGNMENT_RIGHT)
-	txt("拖动平移    滚轮缩放    右键标记     ·     © OpenStreetMap contributors   /   Overture Maps",left_width+30.,h-26.,15,Color("384f4e"))
-	draw_rect(Rect2(.0,.0,left_width,h),DARK)
-	wash(Rect2(left_width,.0,32.,h),Color(.0,.0,.0,.14),CLEAR)
-	txt("双城地图",35.,73.,46,PAPER,-1.,0,BRUSH)
-	txt("已到访  "+str(nav.visits.size())+" / "+str(nav.points.size()),233.,70.,17,GOLD,148.,HORIZONTAL_ALIGNMENT_RIGHT)
-	salt(Vector2(38.,98.),337.,LIGHT)
-	var cell:=minf(49.,(h-393.)/float(nav.points.size()))
-	for i in nav.points.size():
-		var pt:Dictionary=nav.points[i]
-		var r:=Rect2(25.,113.+cell*i,365.,cell-3.)
-		var chosen:bool=i==sel
-		var over:=track("spot"+str(i),r,false)
-		if chosen or over:rect(r,Color("efdcb6") if chosen else Color("315253"),5)
-		var color:=INK if chosen else PAPER
-		var tint:=TEAL if chosen else WASH
-		var yy:=r.get_center().y+6.8
-		txt("%02d"%(i+1),39.,yy,16,tint)
-		txt(pt.name,81.,yy,19,color,210.,HORIZONTAL_ALIGNMENT_LEFT,font_bold if chosen else FACE)
-		txt(pt.area,284.,yy,16,tint,65.,HORIZONTAL_ALIGNMENT_RIGHT)
-		if i in nav.visits:draw_circle(Vector2(369.,yy-6.),3.8,RED if chosen else GOLD)
-	var text0:Dictionary=nav.points[sel]
-	draw_line(Vector2(38.,h-261.),Vector2(374.,h-261.),Color(WASH,.38))
-	bold(text0.name,38.,h-219.,23,GOLD)
-	var dist:=Route.meters(p0.p.distance_to(Route.loc(text0.p)))
-	txt(dist,215.,h-218.,16,WASH,160.,HORIZONTAL_ALIGNMENT_RIGHT)
-	lines(text0.desc,38.,h-181.,339.,17,Color("d5dfd6"),26.)
-	if game.from_title:
-		button("travel","从这里出发     F",Rect2(36.,h-93.,343.,57.),true,false,20)
-	else:
-		button("navigate","设为目的地",Rect2(36.,h-93.,162.,57.),false,false,20)
-		button("travel","直接到达  F",Rect2(210.,h-93.,169.,57.),true,false,20)
-
+	txt(("单击选点    双击到达    滚轮缩放    / 搜索" if game.from_title else "单击选点    双击到达    右键导航    滚轮缩放    / 搜索")+"    ·    © OpenStreetMap contributors   /   Overture Maps",left_width+30.,h-26.,15,Color("384f4e"))
+	dest.panel()
 
 func minimap(centre:Vector2,r:float):
 	var actor=game.actor
@@ -793,7 +748,7 @@ func minimap(centre:Vector2,r:float):
 		uv.append((origin0+q*radius-CHART_CORNER)*RATIO/CHART.get_size())
 	if not detail_atlas.active:draw_polygon(geo,PackedColorArray([Color("eeeee9")]),uv,CHART)
 	draw_arc(centre,r,.0,TAU,80,Color(PAPER,.97),2.,true)
-	draw_circle(centre,r,Color(.04,.16,.155,.078))
+	draw_circle(centre,r,Color(.046,.049,.058,.104))
 	if nav.target!=-1 and nav.show_way and nav.path.size()>1:
 		for i in range(maxi(nav.mark-6,1),mini(nav.mark+80,nav.path.size())):
 			var x0:Vector2=(nav.path[i-1]-origin0)*ratio
@@ -807,7 +762,7 @@ func minimap(centre:Vector2,r:float):
 				var u:=Geometry2D.segment_intersects_circle(x1,x0,Vector2.ZERO,r-3.)
 				if u<0.:continue
 				x1=x1.lerp(x0,u)
-			draw_line(centre+x0,centre+x1,Color("167570") if i>nav.mark else Color("7b8e8a"),4.6,true)
+			draw_line(centre+x0,centre+x1,Color("b2850c") if i>nav.mark else Color("737779"),4.6,true)
 		var loc:Vector2=centre+((nav.point-origin0)*ratio).limit_length(r-9.)
 		draw_circle(loc,8.8,IVORY)
 		draw_circle(loc,6.8,RED)
@@ -823,106 +778,36 @@ func minimap(centre:Vector2,r:float):
 			if v.length()<24.:v=v.normalized()*24.
 			mark_vehicle(centre+v,i,false)
 	draw_colored_polygon(PackedVector2Array([centre,centre+Vector2(.0,-62.).rotated(actor.view-.38),centre+Vector2(.0,-62.).rotated(actor.view+.38)]),Color(.07,.19,.27,.13))
-	draw_marker(centre,12.8,Color("1b3943"),actor.view)
+	draw_marker(centre,12.8,Color("151617"),actor.view)
+	if game.citylife and game.street.heat>.0:
+		for officer in game.citylife.active:
+			if not officer.pursuing or officer.out:continue
+			var u:Vector2=((officer.pos-origin0)*ratio).limit_length(r-6.)
+			draw_circle(centre+u,6.3,INK)
+			draw_circle(centre+u,4.6,RED if fmod(elapsed,.46)<.23 else IVORY)
 	var north:=centre-Vector2(.0,r)
 	draw_circle(north,12.,DARK)
 	bold("北",north.x-13.,north.y+5.,13,IVORY,26.,HORIZONTAL_ALIGNMENT_CENTER)
 
 func heads():
-	var a=game.actor
-	var nav=game.nav
-	var c=game.store.config
-	var w:=size.x
-	var h:=size.y
-	var show:bool=c.map and nav.show_way
-	if show:
-		var centre:=Vector2(150.,h-165.)
-		minimap(centre,103.)
-		var tw:=maxf(166.,text_width(_road,19)+106.)
-		var r:=Rect2(maxf(22.,centre.x-tw*.5),h-64.,tw,39.)
-		rect(r,Color(.03,.093,.097,.88),7)
-		bold("M",r.position.x+12.,h-38.,17,GOLD,32.,HORIZONTAL_ALIGNMENT_CENTER)
-		draw_line(Vector2(r.position.x+49.,h-55.),Vector2(r.position.x+49.,h-34.),Color(WASH,.6),1.)
-		txt(_road,r.position.x+58.,h-38.,18,IVORY,r.size.x-71.,HORIZONTAL_ALIGNMENT_CENTER)
-	if label_time>.01:
-		var alpha:=clampf(minf(label_time*1.55,(4.2-label_time)*4.68+.42),.0,1.)
-		var x:=62.+18.*alpha
-		wash(Rect2(.0,18.,562.,160.),Color(.022,.056,.06,.57*alpha),CLEAR)
-		txt(label,x,97.,47,Color(IVORY,alpha),-1.,0,BRUSH,true)
-		if label_sub!="":txt(label_sub,x+3.,139.,18,Color(PAPER,alpha),-1.,0,FACE,true)
-	if nav.target!=-1 and nav.show_way:
-		var rr:=Rect2(w-409.,43.,363.,104.)
-		rect(rr,Color(.024,.081,.083,.89),9)
-		var angle:float=nav.bearing-a.view
-		var pt:=rr.position+Vector2(49.,49.)
-		draw_circle(pt,31.,Color("285454"))
-		draw_marker(pt,16.,GOLD,angle)
-		bold(nav.instruction+"   "+Route.meters(nav.next_m),w-317.,85.,23,IVORY)
-		txt(nav.destination+"    "+Route.meters(nav.remain),w-317.,121.,16,WASH,263.)
-		if game.pilot.active:
-			rect(Rect2(w-263.,155.,216.,34.),Color(.05,.24,.22,.92),5)
-			txt("等候绿灯    T  接管" if game.pilot.detected_red and a.current_speed<.4 else "辅助驾驶    T  接管",w-263.,178.,17,PAPER,216.,HORIZONTAL_ALIGNMENT_CENTER)
-	elif c.help:
-		var at:=Vector2(w-412.,43.)
-		wash(Rect2(w-538.,15.,538.,91.),CLEAR,Color(.021,.073,.09,.63))
-		keycap("M",at)
-		txt("地图",at.x+47.,at.y+22.,17,IVORY,-1.,0,FACE,true)
-		keycap("N",at+Vector2(96.,.0))
-		txt("昼暮",at.x+143.,at.y+22.,17,IVORY,-1.,0,FACE,true)
-		keycap("B",at+Vector2(191.,.0))
-		txt("手记",at.x+238.,at.y+22.,17,IVORY,-1.,0,FACE,true)
-		keycap("Esc",at+Vector2(287.,.0),46.)
-		txt("暂停",at.x+343.,at.y+22.,17,IVORY,-1.,0,FACE,true)
-	if game.outings.mode!="":outing_display()
-	if a.active>=0:
-		var v=a.rides[a.active]
-		var speed:=roundi(absf(v.velocity)*3.6)
-		wash(Rect2(w-365.,h-197.,365.,180.),CLEAR,Color(.013,.063,.079,.68))
-		txt(str(speed),w-239.,h-76.,66,IVORY,124.,HORIZONTAL_ALIGNMENT_RIGHT,font_bold,true)
-		bold("km/h",w-104.,h-77.,19,WASH)
-		bold("R" if v.velocity<-.16 else ("P" if absf(v.velocity)<.05 else "D"),w-261.,h-78.,25,GOLD)
-		rect(Rect2(w-258.,h-55.,202.,4.),Color(IVORY,.28),2)
-		rect(Rect2(w-258.,h-55.,clampf(speed/130.,.01,1.)*202.,4.),RED if v.braking else GOLD,2)
-		if game.outings.mode=="lap" and not game.outings.running:
-			prompt("W","起步计时    ·    手动驾驶",h-99.)
-		elif c.help and a.current_speed<1.68 and not game.pilot.active and game.outings.mode=="":
-			if nav.arc_key!="" or a.p.distance_to(Route.loc(nav.points[0].p))<63. or a.p.distance_to(Route.loc(nav.points[7].p))<67.:
-				prompt("T","辅助驾驶    ·    F 下车",h-99.)
-			else:prompt("F","下车",h-99.)
-	elif game.outings.mode=="breakfast":
-		if game.outings.prompt!="":prompt("Q",game.outings.prompt,h-85.)
-	elif a.swimming or a.wet>.03:
-		prompt("R","回到岸边    ·    仅限游戏体验区",h-83.)
-	elif _car_near>=0:
-		prompt("F","驾驶轿车" if _car_near==1 else "骑上摩托",h-87.)
-	elif _place_near>=0:
-		prompt("Q",game.ground.guide.event[_place_near][3]+"   ·   看一看",h-85.)
-	elif c.help and game.elapsed<22.:
-		var text1:="WASD 移动     Shift 跑步     空格 跳跃     鼠标转向" if game.elapsed<9. else "往右后方找红色摩托    ·    F 上车    T 试乘到新城"
-		if game.elapsed>9. and a.p.distance_to(Route.loc(nav.points[0].p))>52.:text1="M 查看地图     P 拍照     C 切换视角"
-		var tw:=text_width(text1,18)+49.
-		rect(Rect2((w-tw)*.5,h-84.,tw,43.),Color(.024,.074,.079,.84),6)
-		txt(text1,.0,h-56.,18,IVORY,w,HORIZONTAL_ALIGNMENT_CENTER)
-	if saved_anim>.01:
-		var p:=Vector2(w-92.,h-205. if a.active>=0 else h-65.)
-		draw_arc(p,12.,elapsed*4.,elapsed*4.+5.3,21,Color(GOLD,minf(1.,saved_anim)),2.34,true)
-	if c.show_fps:
-		var info:="%.0f FPS    %.1f ms    %d 区块"%[Engine.get_frames_per_second(),game.frame_ms,game.stream.placed.size()]
-		txt(info,21.,22.,15,PAPER,-1.,0,FACE,true)
+	status.draw()
 
 func outing_display():
 	var out=game.outings
 	var b:bool=out.mode=="breakfast"
+	var job:bool=out.mode=="shift"
 	var p:=Vector2(55.,191. if label_time>.0 else 46.)
-	rect(Rect2(p,Vector2(346.,108.)),Color("0d292bef"),8)
+	rect(Rect2(p,Vector2(346.,108.)),Color("191a1bed"),8)
 	draw_rect(Rect2(p+Vector2(0.,18.),Vector2(4.,72.)),RED)
 	bold(out.row,p.x+21.,p.y+36.,22,IVORY)
-	var time:=str(out.format_time(out.seconds))
+	var time:="￥%d"%out.job.reward if job else str(out.format_time(out.seconds))
 	bold(time,p.x+168.,p.y+36.,20,GOLD,153.,HORIZONTAL_ALIGNMENT_RIGHT)
 	var line0:String="已送达   %d / 2      ·      按 B 管理"%maxi(0,out.station-1) if b else "途经标记   %02d / 12      ·      按 B 管理"%out.gates_done
+	if job:line0="%02d / %02d      %s     ·     %s"%[out.station+1,out.job.stops.size(),out.job.stops[out.station],out.job.action(out.station)]
 	txt(line0,p.x+22.,p.y+72.,17,WASH)
 	var fraction:float=(out.station/3.) if b else (out.gates_done/12.)
-	rect(Rect2(p+Vector2(22.,88.),Vector2(302.,4.)),Color("405959"),2)
+	if job:fraction=float(out.station)/out.job.stops.size()
+	rect(Rect2(p+Vector2(22.,88.),Vector2(302.,4.)),Color("484948"),2)
 	if fraction>.0:rect(Rect2(p+Vector2(22.,88.),Vector2(302.*fraction,4.)),GOLD,2)
 	if not game.nav.show_way:return
 	var q:Vector2=out.target_point
@@ -934,17 +819,20 @@ func outing_display():
 	if mark.x>size.x-456. and mark.y<182.:return
 	if mark.x<425. and mark.y<p.y+155.:return
 	mark.y+=3.*sin(elapsed*3.)
-	draw_circle(mark,19.,Color("143c40e8"),true,-1.,true)
+	draw_circle(mark,19.,Color("171819eb"),true,-1.,true)
 	draw_arc(mark,17.,0.,TAU,48,GOLD,2.,true)
 	draw_colored_polygon(PackedVector2Array([mark+Vector2(-7.,20.),mark+Vector2(7.,20.),mark+Vector2(.0,28.)]),GOLD)
-	bold(["取","壹","贰"][out.station] if b else str(mini(out.gates_done+1,12)),mark.x-21.,mark.y+6.,16,IVORY,42.,HORIZONTAL_ALIGNMENT_CENTER)
+	bold(["取","壹","贰"][out.station] if b else str(out.station+1 if job else mini(out.gates_done+1,12)),mark.x-21.,mark.y+6.,16,IVORY,42.,HORIZONTAL_ALIGNMENT_CENTER)
 
 func prompt(key:String,s:String,yy:float):
-	var width:=text_width(s,20)+108.
+	var width:=text_width(s,19)+89.
 	var x:=(size.x-width)*.5
-	rect(Rect2(x,yy,width,50.),Color(.04,.099,.109,.89),7)
-	keycap(key,Vector2(x+15.,yy+11.),39.,GOLD)
-	txt(s,x+70.,yy+33.,20,IVORY)
+	wash(Rect2(x-41.,yy,56.,43.),CLEAR,Color(.024,.024,.025,.75))
+	draw_rect(Rect2(x+15.,yy,width-26.,43.),Color(.024,.024,.025,.75))
+	wash(Rect2(x+width-11.,yy,55.,43.),Color(.024,.024,.025,.75),CLEAR)
+	draw_rect(Rect2(x+9.,yy+8.,33.,28.),GOLD)
+	txt(key,x+9.,yy+28.,17,DARK,33.,1,font_bold)
+	txt(s,x+57.,yy+29.,19,IVORY)
 
 func photograph():
 	if game.photo_hide:return

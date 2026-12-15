@@ -58,6 +58,9 @@ def access(o,u,v,w,l,t=.158,k=1,col='b0b0ac',base=-.098,steps=True):
 def wrap_physical(bake,p,d,l,w,model,y=.159,col='fff',high=.89,group='solid',size=1.,layer=3,vehicle=False):
     c=bake.cell(p,layer)
     c.prop(model,xyz(p,y),d,size,with_colour(col) if vehicle else col)
+    if vehicle:
+        bake.parked(p,d,l*size,w*size,high+y,model)
+        return
     delta=max(.01,l*.5-w*.47)
     if l>w*1.34:
         for s in ((-.913,.0,.913) if vehicle and l>1.76 else (-.674,.674)):bake.coll(shift(p,d,s*delta),min(l*.475,w*.52),high+y,group)
@@ -1085,11 +1088,10 @@ def avenue_parking(f,t,start,count,offset,sd,rng,percent=.75):
         col1=rng.choice(CAR_COLOURS)
         model=rng.choice(['commuter','estate','commuter'])
         bake.cell(p,2).prop(model,xyz(p,.185),d,scale0,with_colour(col1))
-        for df in [-1.32,.0,1.32]:bake.coll(shift(p,d,df*scale0),.929*scale0,1.53)
+        bake.parked(p,d,4.62*scale0,1.858*scale0,1.53,model)
         f.occupy(p,1.27)
         bake.meta['parking'].append([*pt(p),*pt(d,4),model,col1])
-        # Compact warm contact shadow, limited to the interior of the tyre footprint.
-        m.rect(p,d,1.726*scale0,4.063*scale0,.178,'4c4b48',(4.,0.))
+        # Contact shading follows the moving car.
     for s in (-1,1):
         m.rect(t.pt(start+count*a*.5,sd*offset+s*2.575),t.n,count*a,.078,.185,col,(9.,0.))
 def urban_bed(f,t,u,v,width,depth=1.38,trees=False,shade=1.,chairs=True):

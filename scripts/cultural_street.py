@@ -204,7 +204,7 @@ def cars(bake,test,rng):
                 # Keep both end caps away from authored wall faces.
                 if not test.isfree(shift(p,f,1.414),1.03) or not test.isfree(shift(p,f,-1.414),1.03):continue
                 static.prop(model,xyz(p,-.026),f,vol,with_colour(body))
-                for j in (-1.251,0.,1.251):bake.coll(shift(p,f,j),.925*vol,1.582)
+                bake.parked(p,f,4.62*vol,1.85*vol,1.582,model)
                 test.occupy(p,.669);car_count+=1
                 bake.meta['parking'].append([*pt(p),*pt(f,4),model,body])
     print('文化路 · 车位 / 停放',slots,car_count)

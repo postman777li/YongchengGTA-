@@ -57,11 +57,9 @@ def residential(f):
                     elif choice<.50:model='estate'
                     short=model=='mini'
                     bake.cell(p,2).prop(model,xyz(p,.173),d,scale0,with_colour(col))
-                    for v in ((-.796,0.,.796) if short else (-1.419,0.,1.419)):
-                        bake.coll(shift(p,d,v*scale0),(.781 if short else .911)*scale0,1.894 if model=='wagon' else 1.565)
+                    bake.parked(p,d,(3.18 if short else 4.62)*scale0,(1.57 if short else 1.84)*scale0,1.894 if model=='wagon' else 1.565,model)
                     f.occupy(p,1.254)
                     bake.meta['parking'].append([*pt(p),*pt(d,4),model,col])
-                    m.rect(p,d,(1.429 if short else 1.635)*scale0,(2.802 if short else 4.015)*scale0,.169,'494844',(4.,0.))
                     occupied+=1
                 if count and u<t.len-2.7:
                     # Couplets of scooters standing in the openings.

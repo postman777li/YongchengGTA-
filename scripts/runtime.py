@@ -8,7 +8,7 @@ from shapely.geometry import LineString
 import shutil,sys
 RUNTIME=GAME/'world'
 GRAIN=32
-DATA=['houses','land','streets','trees','alleys','district','landmarks','extras']
+DATA=['houses','land','streets','trees','alleys','district','landmarks','extras','quarter','northhomes','southhomes']
 def metadata():
     meta=defaultdict(list)
     for n in DATA:
@@ -21,7 +21,7 @@ def divide(p,q,slack=2.):
     for x in range(floor((min(x0,x1)-slack)/GRAIN),floor((max(x0,x1)+slack)/GRAIN)+1):
         for z in range(floor((min(z0,z1)-slack)/GRAIN),floor((max(z0,z1)+slack)/GRAIN)+1):
             yield (x,z)
-FLAG={'solid':0.,'tree':1.,'rail':2.,'car':3.,'wall':4.,'camera':5.,'soft':6.}
+FLAG={'solid':0.,'tree':1.,'rail':2.,'car':3.,'wall':4.,'camera':5.,'soft':6.,'fleet':7.}
 def blocks(w,meta):
     cells=defaultdict(lambda:array('f'))
     flags=Counter()
@@ -42,6 +42,13 @@ def blocks(w,meta):
                 wall(a,c,b['h']+.16,'wall',.027)
     for x,z,x2,z2,h,k in meta['walls']:wall((x,z),(x2,z2),h,k,.075)
     for x,z,r,h,k in meta['posts']:wall((x,z),(x,z),h,k,r)
+    park_ids=set()
+    for i,j,dx,dz,a,r,h,k in meta['fleet']:
+        x,z=i*.01,j*.01
+        if (i,j) in park_ids:raise ValueError(('duplicate parked vehicle',i,j,k))
+        park_ids.add((i,j))
+        wall((x-a*dx,z-a*dz),(x+a*dx,z+a*dz),h,'fleet',r)
+    print('Driveable parking',dict(Counter(v[-1] for v in meta['fleet'])))
     # Keep a reliable edge even where an arterial extends beyond the chosen urban extent.
     for poly in parts(LIMIT):
         for r in [poly.exterior,*poly.interiors]:
@@ -124,7 +131,7 @@ def atlas(w):
     img.save(GAME/'assets'/'chart.png',compress_level=7)
 def copy():
     for p in BAKE.glob('*.yc'):
-        if p.stem not in DATA+['atlas_detail','footways','backdrop','props','guide','terrain','collisions','life']:continue
+        if p.stem not in DATA+['atlas_detail','footways','backdrop','props','guide','terrain','collisions','life','addresses']:continue
         shutil.copy2(p,RUNTIME/p.name)
 if __name__=='__main__':
     w=worlddata();m=metadata()

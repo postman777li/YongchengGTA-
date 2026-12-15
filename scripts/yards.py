@@ -17,7 +17,7 @@ PAINT=(1.,.0)
 CLRS=['827766','acafa6','939b94','777e7b','8d8a7a']
 GREENS=['779341','718331','5a7933','6d8841','738848','70923c']
 ASPHALT=('8b8883','8e8b84','8c877f','969189')
-URBAN_BELTS=('欧亚路','雪枫路','东方大道','文化路','永兴街','芒砀路','沱滨路','建设路','中原路','中原北路')
+URBAN_BELTS=('欧亚路','雪枫路','东方大道','文化路','永兴街','芒砀路','沱滨路','沱滨东路','建设路','中原路','中原北路')
 def line0(p,n,l):
     return LineString([off(p,n,-.5*l),off(p,n,.5*l)])
 def mark(bake,p,n,w,l,y,col,kind=4,rank=2):
@@ -382,7 +382,6 @@ class Gardens:
         start=off(q,n,rng.uniform(-.103,.105),rng.uniform(-.116,.072))
         if variant=='mini':start=shift(start,n,.42)
         width=1.59 if variant=='mini' else 1.805
-        mark(self.bake,start,d,width*.98,size*.944,-.041,'514e46',4,2)
         color=rng.choice(CAR_HUE)
         self.bake.meta['parking'].append([*pt(q,3),*pt(n,6),variant,color])
         wrap_physical(self.bake,start,d,size,width,variant,-.049,color,1.81 if variant=='wagon' else 1.51,'solid',layer=2,vehicle=True)

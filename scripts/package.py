@@ -1,5 +1,5 @@
 """Build the offline Windows folder, verify an extracted copy, and keep the ZIP.
-Usage: tools/Python/python.exe -s -X utf8 scripts/package.py win27 1.0.0
+Usage: tools/Python/python.exe -s -X utf8 scripts/package.py win29 2.0.0 release/Windows_2.0.0
 Run after check_windows.py with the same prefix. Does not alter the two binaries.
 """
 from pathlib import Path
@@ -18,22 +18,28 @@ TEXT=r"""永城 · 老城与新城      Windows 64 位      @@VERSION@@
 无需安装开发工具，也不用联网。第一次启动可能需要等一会儿。
 双击「漫游手册.html」能看到实机图、按键和存档位置。
 
-第一次去新城
-  ① 选「开始漫游」，在牌坊街南口回头找红色摩托。靠近按 F 上车。
-     如果走远了，在地图上点「找摩托」，或步行时按 1 把车调到附近。
-  ② 上车后按 T，可以沿推荐路线去新城。自己开就按 M 选
-     「东方大道 · 雪枫路」，用「设为目的地」沿线走。
-     想直接换地方，在地图上按 F。选「直接到达」会跳过路程。
-  ③ 到新城停稳按 F 下车。步行时按 2 调轿车，走近再按 F 上车。
-     在街巷手记里可以选「开车兜一圈」挑战 3.62 公里的环线。
-  ④ 在地图上选「沱滨水岸」，沿木栈道走下浅滩就能游泳。
-     可以往浅处游回岸边，或按 R 回岸。此处仅为游戏体验区。
-
-沿河与双塔
-  ⑤ 在东方大道东南角的默认车位上轿车，按 M 选择第 13 项「商务中心区 · 双塔」
-     或第 14 项「沱滨南路 · 临水广场」，按 Enter 设为目的地，再按 T 辅助驾驶。
-     停车后按 F 下车，沿指引走到广场，按 Q 记下见闻。临水广场在南岸。
-     想游泳请选第 11 项「沱滨水岸」。手记共 29 张见闻卡。
+欧亚路的第一趟
+  ① 选「选择地点」，搜索「体育馆入口」，回车定位后按 F 出发。
+     路北是中央名邸六期一带。向东过交通路是观湖壹号，过牡丹路，沿幸福里三期往前到一高。
+     从一高校门继续往东，过芒砀路是人民医院、七小和金博大购物广场。
+  ② 按 M 看地图，用 / 或 Ctrl + F 搜「一高」「观湖一号」「城市之星」等。
+     回车结束输入，再按 F 到达。也可以直接双击城区内任意位置。
+     地图放大后点选有资料的楼体，可以看到楼群名称和模型估计层数。
+     遇到水面或建筑会微调至附近可站立处。右键设导航，按 M 返回街头。
+  ③ 在街上靠近车辆按 F 接管，轿车、自行车、电动车、电动三轮车均可。
+     车辆和人有实体碰撞。按 1 或 2 可调来自己的摩托和轿车。
+     停稳按 L 给适用车辆换漆。T 在推荐路线上开启辅助驾驶。
+     按 I 接单。骑车或开面包车配送，轿车载客，中巴接驳。
+     搜「中心汽车站发车场」能找到中巴。停到标记附近后按 Q 交接。
+     开启行人后，临近站点会有人招手。撞伤交接人会取消订单。
+     每单 3 到 4 站，跑完才结算。再次按 I、下车或传送会结束任务。
+     手柄按 Y 上下车、RB 接单、X 交接。
+  ④ 步行时 E 或左键出拳，按住右键防守，U 喝汤恢复体力。
+     街头冲突、碰撞和接管别人的车会引起追捕，拦截或体力耗尽会扣款。
+  ⑤ 按 B 打开手记，保留 29 个见闻、早餐、计时环线和本地相册。
+     按 K 进入独立虚构关卡「夜航银行」，向前走到金圈，按空格开始。
+     白针经过金色区间时按空格，命中三次后回到街头。
+     离开起点 240 米并摆脱追捕即可结算。中途传送或脱困会放弃奖金。
 
 常用操作
   WASD 或方向键移动和驾驶，鼠标看四周，滚轮拉近或拉远。
@@ -42,7 +48,7 @@ TEXT=r"""永城 · 老城与新城      Windows 64 位      @@VERSION@@
   F 上下车，Q 查看见闻、交接物品或鸣笛。J 定速巡航，自己控制转弯。
   T 开启或退出辅助驾驶。方向键或制动也会接管。
   辅助驾驶需要靠近推荐路线并朝正确方向，计时活动需手动驾驶。
-  M 地图，G 路线与方向图，H 隐藏界面，N 切换白天与暮色。
+  M 地图，G 路线与方向图，H 隐藏界面，N 切换白天与暮色，Y 切换阵雨。
   B 街巷手记，Tab 切换见闻、街头活动、永城相册。
   P 自由拍照，WASD 移动相机，Q 降低，E 升高，滚轮变焦。
   左键、空格或回车保存 PNG。再按 P 回到游戏。
@@ -63,39 +69,43 @@ TEXT=r"""永城 · 老城与新城      Windows 64 位      @@VERSION@@
   这是根据开放资料建成的游戏场景，两个城区和必要联络路连续加载。
   真实楼高、店铺与支路仍有估算，街景、商号、人物和亲水点含虚构。
   不进入私人住宅。游戏地图不能用于实际导航，切勿据此在现实水域下水。
-  本份为个人本地离线体验包，对外发布前需另行审查相关要求。
+  车型与车标为自行建模的风格化表现。接驳路线与报酬是游戏设定。
+  参照过哪些实景，哪些是估测，见「资料与许可」里的街区复核.md。
 
   © OpenStreetMap contributors · Overture Maps Foundation · ODbL 1.0
   https://www.openstreetmap.org/copyright
   数据库、引擎、字体、材质来源与许可见「资料与许可」。
 """
 STEPS=[
-('1　找摩托','04_start.jpg','牌坊街南口','先走到牌坊下','向前是步行街。沿老街走一段，按 [Q] 记下见闻，再回到街口。转身找红色摩托，靠近按 [F] 上车。走远了，打开地图点「找摩托」。'),
-('2　选路线','08_route.jpg','双城地图','想看沿途，就设目的地','按 [M] 选「东方大道 · 雪枫路」，点「设为目的地」或按 [Enter]。按 [G] 收起或显示路线。地图里的 [F] 会直接到达，想自己开就保留指引。'),
-('3　过沱河','09_moto.jpg','摩托出发','经过湖岸，向北过桥','按 [W] 起步，[A] 和 [D] 转向。从南口上车也可以直接按 [T] 辅助驾驶。它会跟着推荐路线走，遇红灯会停。按 [T]、方向键或制动就能接管。'),
-('4　换轿车','11_drive.jpg','东方大道 · 雪枫路','沿文化路兜一圈','到东方大道后停稳，按 [F] 下车。步行时按 [2] 调来轿车，跟着指引上车。沿文化路到永兴街，再经雪枫路回到原处。也可以按 [B] 开始计时活动。'),
-('5　去水岸','14_swim.jpg','沱滨水岸','从木栈道走到浅水里','地图选「沱滨水岸」，走下浅滩会自动换上救生衣。用 [WASD] 游向浅处即可上岸。迷路时按 [R] 回岸。亲水区是游戏设计，切勿据此在现实水域下水。')]
-ALBUM=[('W1_dusk','崇法寺塔　·　树梢之上'),('W17_day','淮海路　·　水煎包出锅'),('L1_day','连栾线　·　沱河桥'),('E2_dusk','东方大道　·　雪枫路口'),('E7_day','永城体育馆　·　球场和步道'),('E17_dusk','人民广场　·　雪枫河廊桥')]
-ALBUM.extend([('E27_dusk','商务中心区　·　湖畔双塔'),('E34_day','沱滨南路　·　扇形草阶'),('E38_dusk','城市之星　·　圆楼门厅')])
+('1　选地点','map.jpg','双城地图','用地名或地图选点','从主菜单进入「选择地点」，或在街头按 [M]。按 [/] 直接搜「永城一高」。[Enter] 定位，[F] 到达。单击带资料的楼群看名称和模型估计层数。双击任意位置前往，右键设导航。'),
+('2　体育馆','arena.jpg','欧亚路','从体育馆到观湖壹号','搜「体育馆入口」。路北可去中央名邸六期一带，沿欧亚路向东过交通路是观湖壹号，再往东是牡丹路口和幸福里三期。'),
+('3　永城一高','school.jpg','一高南门','沿石桥进校门','从幸福里三期向东到一高，沿桥直行可看到红白教学楼。地图还可直接搜「一高运动场」和「一高环形花坛」。'),
+('4　换辆车','driver.jpg','街头驾驶','开到金博大','靠近路上的汽车或两轮车按 [F]。走欧亚路，经人民医院和七小到雪枫路交叉口。停稳后 [L] 换漆，[F] 下车。碰撞和接管他人车辆会引发追捕。'),
+('5　城市之星','star.jpg','中原北路','在团结路看两座异形塔','在地图里搜「城市之星」。往北是商务中心区的水岸，往西可去凤舞广场。按 [N] 看夜色，用 [Y] 切换阵雨。'),
+('6　夜航银行','clock.jpg','独立虚构关卡','看准指针，命中三次','下车后按 [K] 进入大厅，到金圈按 [空格]。指针经过金色区域时按 [空格]，命中三次后返回街头。离开起点 240 米并摆脱追捕才会结算，中途传送会放弃奖金。')]
+ALBUM=[('phase6','体育馆北　·　中央名邸六期'),('west_shop','交通路　·　路西底商'),('cheng','程楼　·　沿街住宅'),('front','体育馆对面　·　观湖壹号'),('garden','观湖壹号　·　庭园'),('xf','牡丹路口　·　幸福里三期'),('field','永城一高　·　运动场'),('five','芒砀路　·　五中'),('vocation','沱滨东路　·　永城职业学院'),('mall','欧亚路　·　金博大'),('retail','中原北路　·　星悦荟'),('mall2','沱滨东路　·　先帅新天地'),('central','芒砀路　·　中心汽车站'),('row','中原北路　·　亿丰不夜城'),('street','雪枫北路　·　上海风情街'),('school2','卓然路　·　二小南门'),('routebus','接单　·　城际中巴'),('westbus','淮海路　·　永城汽车站')]
 KEYS={
 '步行与视角':[('移动','WASD|方向键'),('跑步','Shift'),('跳跃','空格'),('看四周、拉近或拉远','鼠标|滚轮'),('切换第一、第三人称','C|V'),('换肩','X'),('按住回看','Tab'),('视角回正','Home'),('记下见闻、取送早餐','Q'),('脱困或返回岸边','R')],
-'两种车':[('步行时调摩托、轿车','1|2'),('走近上车，停稳下车','F'),('起步、转向','W|A|D'),('减速，停稳后倒车','S'),('加速','Shift'),('制动','空格'),('辅助驾驶、手动接管','T'),('定速巡航，需手动转向','J'),('鸣笛','Q'),('回看后方','Tab')],
-'地图与菜单':[('地图开关','M'),('指引和方向图','G'),('平移、缩放','左键拖动|滚轮'),('标记一个自定点','右键'),('地图内设定目的地','Enter'),('地图内直接到达','F'),('查看全图','Home'),('取消当前指引','退格'),('打开街巷手记','B'),('手记内换页','Tab'),('暂停、返回','Esc'),('帮助','F1'),('保存','F5'),('帧率开关','F9'),('切换全屏','F11'),('切换界面','H')],
+'街头互动':[('出拳','左键|E'),('防守','按住右键'),('喝汤恢复体力','U'),('夜航银行','K'),('节拍挑战','空格'),('切换阵雨','Y')],
+'上车与驾驶':[('停车接单、结束订单','I'),('靠近站点停稳交接','Q'),('停稳后换漆','L'),('步行时调摩托、轿车','1|2'),('走近上车，停稳下车','F'),('起步、转向','W|A|D'),('减速，停稳后倒车','S'),('加速','Shift'),('制动','空格'),('辅助驾驶、手动接管','T'),('定速巡航，需手动转向','J'),('鸣笛','Q'),('回看后方','Tab')],
+'地图与菜单':[('地图开关','M'),('指引和方向图','G'),('平移、缩放','左键拖动|滚轮'),('搜索道路和地点','/|Ctrl + F'),('自定点、前往','单击|双击'),('导航至自定点','右键'),('地图内设定目的地','Enter'),('地图内直接到达','F'),('查看全图','Home'),('取消当前指引','退格'),('打开街巷手记','B'),('手记内换页','Tab'),('暂停、返回','Esc'),('帮助','F1'),('保存','F5'),('帧率开关','F9'),('切换全屏','F11'),('切换界面','H')],
 '拍照':[('进入、离开拍照模式','P'),('看向四周、调焦','鼠标|滚轮'),('移动、加速','WASD|Shift'),('下降、上升','Q|E'),('白天与傍晚','N'),('隐藏拍照提示','H'),('拍下照片','左键|空格|Enter'),('返回后在手记中看相册','B')]}
 def txt(p,s,bom=True):
     p.write_text(s,encoding='utf-8-sig' if bom else 'utf8',newline='\r\n')
 def html_guide(folder,tag,version):
-    capture=QA/(tag+'_menu')
+    shots={}
+    for case in ('finish2','avenue','neighbours','civic','drive2','bank'):
+        for p in (QA/(tag+'_'+case)).glob('*.jpg'):shots[p.name]=p
     sub=folder/'手册'
     sub.mkdir()
     def add(photo,title,priority=False):
-        src=PHOTOS/photo if photo.endswith('png') else capture/photo
+        src=shots[photo]
         target=sub/src.name
         assert src.is_file() and src.stat().st_size>10000,src
         if not target.exists():shutil.copyfile(src,target)
         loading='eager' if priority else 'lazy'
         return f'<a class="zoom" href="手册/{photo}"><img loading="{loading}" src="手册/{photo}" alt="{escape(title)}"></a>'
-    for image in ['W2_dusk.png','W2_day.png','16_tower_card.jpg','17_activities.jpg','18_album.jpg']:add(image,'')
+    for image in ['star_n.jpg','star.jpg','journal.jpg','outings.jpg','gallery.jpg']:add(image,'')
     stages=[];menus=[];gallery=[]
     for i,(caption,file,site,title,body) in enumerate(STEPS,1):
         desc=re.sub(r'\[([^\]]+)\]',r'<kbd>\1</kbd>',escape(body))
@@ -107,11 +117,22 @@ def html_guide(folder,tag,version):
             parts.append(f'<div class="key"><b>{what}</b><div>{detail}</div></div>')
         menus.append(f'<div class="keys" id="k{i}" data-title="{name}">{"".join(parts)}</div>')
     for i,(photo,name) in enumerate(ALBUM,1):
-        gallery.append(f'<figure>{add(photo+".png",name)}<figcaption><b>0{i}</b>{name}</figcaption></figure>')
+        gallery.append(f'<figure>{add(photo+".jpg",name)}<figcaption><b>{i:02d}</b>{name}</figcaption></figure>')
+    places=json.loads((ED/'streetfront.json').read_bytes())
+    sites=[]
+    cats={}
+    for row in sorted(places,key=lambda r:(-r.get('rank',0),r['p'][0],r['p'][1])):
+        name=escape(row['name'])
+        cat=escape(row['cat'])
+        cats[cat]=cats.get(cat,0)+1
+        desc=escape(row['desc'])
+        levels='约 '+escape(row['levels'])+' 层' if row.get('levels') else ''
+        aliases=escape(' '.join(str(row.get(k,'')) for k in ('name','short','keys','desc','cat')).lower())
+        sites.append(f'<article data-type="{cat}" data-lookup="{aliases}"><span>{cat}</span><b>{name}</b><em>{levels}</em><small>{desc}</small></article>')
+    options=''.join(f'<option value="{k}">{k}　{n}</option>' for k,n in sorted(cats.items(),key=lambda v:-v[1]))
     page=(ROOT/'scripts/pages/welcome.html').read_text('utf8')
-    travel=json.loads((LOG/(tag+'_trip.json')).read_bytes())['roads'][0]
-    mins,sec=divmod(round(travel['seconds']),60)
-    for k,v in [('STEPS','\n'.join(stages)),('ALBUM','\n'.join(gallery)),('KEYS','\n'.join(menus)),('VERSION',version),('TRIP',f"推荐路线上，摩托去程约 {travel['distance']/1000:.2f} 公里。一次辅助驾驶测试用时 {mins} 分 {sec} 秒。")]:
+    page=page.replace('@@SITES@@','\n'.join(sites)).replace('@@TYPES@@',options).replace('@@COUNT@@',str(len(sites)))
+    for k,v in [('STEPS','\n'.join(stages)),('ALBUM','\n'.join(gallery)),('KEYS','\n'.join(menus)),('VERSION',version),('TRIP','认识一座城，可以从校门和小区门口开始。沿欧亚路向东，经过一高到雪枫路。')]:
         page=page.replace('@@'+k+'@@',v)
     assert '@@' not in page
     txt(folder/'漫游手册.html',page,False)
@@ -173,6 +194,8 @@ def credits(folder,version):
   参考永城市人民政府、街道、永城交控等公开资料及本地作者公开发表的照片与街拍。
   只依据画面记录形制、尺度与路口关系，未把街拍视频、照片、地图瓦片或音轨嵌入游戏。
   商号、交通、人物、任务、亲水体验区与部分楼体按游戏需要创作。
+  奔驰、宝马、奥迪、劳斯莱斯、比亚迪为相应权利人的名称或商标。
+  车身、格栅、车标为本项目自行绘制或建模的风格化表现。
   环境声、乐曲与交互音效由项目脚本合成。手册图片直接取自本版 Windows 实机。
 
 引擎
@@ -189,7 +212,7 @@ def credits(folder,version):
 
   Noto Sans SC    Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
   https://fonts.google.com/noto/specimen/Noto+Sans+SC
-  字形子集与 452、644 两款定重衍生字体命名为 Canal UI，继续适用 SIL Open Font License 1.1。
+  字形子集与 462、672、843 三款定重衍生字体命名为 Canal UI，继续适用 SIL Open Font License 1.1。
   见 notosanssc-OFL.txt。
 
 材质    Poly Haven    CC0 1.0
@@ -200,6 +223,8 @@ def credits(folder,version):
 """
     extra=REF/'additional-credits.txt'
     if extra.exists():text+='\n'+extra.read_text('utf-8-sig')
+    text+='\n本版建筑、商圈和街区依据详见随附的街区复核.md 和实景与依据.md。\n'
+    for doc in ['街区复核.md','实景与依据.md']:shutil.copyfile(REF/doc,c/doc)
     txt(c/'来源与鸣谢.txt',text)
     data=c/'城市数据';data.mkdir()
     for file in sorted(ED.iterdir()):
@@ -268,7 +293,7 @@ def package(tag,version,windows=RELEASE/'Windows'):
     target=RELEASE/(name+'.zip')
     if target.is_file():raise FileExistsError('published version already exists '+str(target))
     info=json.loads((LOG/(tag+'_batch.json')).read_bytes())
-    assert all(item['ok'] for item in info['result']) and {'menu','profile','trip','views','survey'}.issubset({item['step'] for item in info['result']})
+    assert all(item['ok'] for item in info['result']) and {'finish2','avenue','neighbours','civic','drive2','bank'}.issubset({item['step'] for item in info['result']})
     with tempfile.TemporaryDirectory(prefix='prepare_',dir=ROOT/'work') as tmp:
         folder=Path(tmp)/name;folder.mkdir()
         for ext in ('exe','pck'):

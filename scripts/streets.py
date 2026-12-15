@@ -70,6 +70,23 @@ def approach(r,side,adj):
     signal=zebra and (r['w']>=8.4 and best['w']>=8.25 or r['name']=='东方大道')
     if r['num'] in (1154,1156,434,435,1193,1194,1202,1206,1281,1282,1272,1273,1149,1148,1147) or r['num'] in ROUND_IDS:zebra=signal=False
     if r['num']==survey.NO or any(t['num']==survey.NO for t,f in crossing):signal=False
+    # Real, staggered junctions. The eastbound and westbound stop lines
+    # live on different ways. Do not put a stop line across the slip at
+    # Jiaotong / Ouya, where the residential access only joins one side.
+    legs={434:1,816:1,808:1,851:1,741:1,771:0,773:1,735:1,691:1,726:1,731:1,
+          2048:0,2120:1,2052:1,2252:1,2254:1,2128:0,2250:1,2253:1}
+    if r['num'] in legs:
+        owner=r['num']
+        main_legs={434:0,816:0,808:0,851:1,741:1,771:1,773:1,735:2,691:2,726:2,731:2}
+        if owner in main_legs:
+            hub=[(2024,-1645),(2910,-1517),(3447,-1435)][main_legs[owner]]
+            if nearpoint(p,hub,36.):
+                zebra=signal=True
+                if owner==771: maxrad=6.23
+                if owner==808: maxrad=5.16
+        elif min(math.dist(p,q) for q in ((5390,-2980),(5344,-2698)))<20.:
+            zebra=signal=True
+    if r['num'] in (850,853) or nearpoint(p,(2453,-1594),17.):signal=False
     return maxrad+1.05,zebra,signal,other
 def mark_cross(bake,r,side,info,keep):
     g=r['g'];w=r['w'];margin,zebra,signal,other=info
@@ -108,16 +125,23 @@ def mark_cross(bake,r,side,info,keep):
                 for sd in (-1.,1.):
                     paint(bake,point,shift(shift(point,rightward,-.496*turn),d,sd*.381),.152,PAINT,.008)
     pole_pos=shift(shift(p,d,-.6),rightward,w*.5+.82)
-    if not keep(pole_pos,1.15):return
+    if not keep(pole_pos,1.15):
+        if not signal:return
+        options=[shift(shift(pole_pos,d,t),rightward,extra) for t in (-.84,-1.75,-2.43,.78,-3.2) for extra in (.28,.91,1.24)]
+        pole_pos=next((q for q in options if keep(q,.552)),None)
+        if pole_pos is None:return
     facing=rev(d)
     if signal:
         phase=int(abs(d[0])<abs(d[1]))
         bake.cell(pole_pos,2).prop('signal'+str(phase),xyz(pole_pos,pavement_y(pole_pos)),facing)
         bake.coll(pole_pos,.155,5.8)
         bake.meta['signals'].append([*pt(pt0),*pt(d,3),phase,r['num']])
+        if (1822<p[0]<6200 and abs(p[1]+1645.-(p[0]-2025.)*.151)<75. or 5030<p[0]<5470 and -3060<p[1]<-1740):
+            from junctions_east import overarm
+            overarm(bake,pole_pos,facing,phase,w,r['one'],r['num'])
     if other and other!='连栾线' and other!=r['name'] and w>=8:
         q=shift(pole_pos,d,-3.2)
-        if keep(q,.7):
+        if keep(q,.7) and road_label(other)!=165:
             road_sign(bake,q,facing,road_label(other),1.94 if r['zone']=='W' else 2.1)
 def road_sign(bake,p,n,idx,width=2.4,y0=None):
     c=bake.cell(p,2)

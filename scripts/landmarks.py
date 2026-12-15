@@ -351,7 +351,7 @@ def entrance(bake,centre,d,north=False):
     g.block(.0,7.09,.0,4.36,1.027,.422,HONEY,GRANITE)
     g.block(.0,7.675,.0,4.49,.169,.531,'947060',GRANITE)
     for sg in [-1,1]:
-        g.board(185 if north else 184,0.,7.207,sg*.233,3.477,.641,sg,.0)
+        g.board(184,0.,7.207,sg*.233,3.477,.641,sg,.0)
         for j in [-1,1]:
             x=j*1.951
             g.block(x,7.171,sg*.213,.407,.727,.134,'a5826e',GRANITE,gf)

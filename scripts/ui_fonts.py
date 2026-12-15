@@ -8,12 +8,12 @@ from fontTools.subset import Options,Subsetter
 from geo import *
 def build():
     txt=''.join(bytes((a,b)).decode('gb2312',errors='ignore') for a in range(0xa1,0xf8) for b in range(0xa1,0xff))
-    for file in [*GAME.rglob('*.gd'),GAME/'world/guide.yc',*Path('scripts').glob('*.py')]:
+    for file in [*GAME.rglob('*.gd'),GAME/'world/guide.yc',GAME/'world/addresses.yc',*Path('scripts').glob('*.py')]:
         txt+=file.read_text(encoding='utf-8')
     uc=set(map(ord,txt))
     for a,b in ((32,383),(0x2000,0x209f),(0x2100,0x22ff),(0x2500,0x26ff),(0x3000,0x303f),(0xff01,0xffee)):
         uc.update(range(a,b+1))
-    for suffix,weight in (('text',452),('head',644)):
+    for suffix,weight in (('text',462),('head',672),('title',843)):
         name='Canal UI '+str(weight)
         base=TTFont(str(ROOT/'01_reference'/'library'/'NotoSansSC[wght].ttf'))
         opt=Options()

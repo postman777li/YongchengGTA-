@@ -7,7 +7,16 @@ const Terrain=preload("res://core/ground.gd")
 signal hint(message:String)
 signal sound(key:String)
 signal changed
+const Fleet=preload("res://core/fleet.gd")
+const LIMIT_CARS:=16
+var stream0
 var env
+var action_time:=.0
+var swing_side:=1.
+var stun:=.0
+var shove:=Vector2.ZERO
+var guard:=false
+var shake:=.0
 var rides:=[]
 var active:=-1
 var p:=Vector2.ZERO
@@ -65,6 +74,8 @@ var last_surface:=0
 
 func setup(g,stream,cam:Camera3D):
 	env=g
+	stream0=stream
+	if stream:stream.taken=env.taken
 	camera=cam
 	for i in 2:
 		var v=Ride.new()
@@ -91,6 +102,10 @@ func mode()->String:
 func teleport(i:int):
 	var entry:Dictionary=env.guide.places[clampi(i,0,env.guide.places.size()-1)]
 	var dest:=Vector2(entry.spawn[0],entry.spawn[1])
+	arrive(dest,deg_to_rad(entry.yaw))
+	tilt={0:-.039,1:-.221,4:.108,6:-.138,11:-.201}.get(i,.116)
+
+func arrive(dest:Vector2,bearing:float):
 	if active>=0:
 		rides[active].park()
 		active=-1
@@ -106,9 +121,9 @@ func teleport(i:int):
 	v_y=0.
 	wet=0.
 	movement=0.
-	face=deg_to_rad(entry.yaw)
+	face=bearing
 	view=face
-	tilt={0:-.039,1:-.221,4:.108,6:-.138,11:-.201}.get(i,.116)
+	tilt=.063
 	last_look=0.
 	cam_ready=false
 	current_speed=0.
@@ -128,10 +143,108 @@ func blocked_by_ride(point:Vector2)->bool:
 	for i in rides.size():
 		if i==active:continue
 		var d:=point.distance_squared_to(rides[i].p)
-		if d>11.:continue
-		var gap:float=1.161 if i==1 else .632
+		if d>13.:continue
+		var gap:float=rides[i].width+.302
 		if rides[i].near_dist(point)<gap:return true
 	return false
+
+func reset_fleet():
+	active=-1
+	while rides.size()>2:
+		var v=rides.pop_back()
+		if v.root:v.root.queue_free()
+	for i in 2:
+		var v=rides[i]
+		v.park()
+		v.place(v.spawn,v.start_yaw)
+		var default0:="byd" if i==1 else "roadster"
+		if v.kind!=default0 or v.origin_key!=Fleet.NONE or (i==1 and v.paint!=Color("315566")):
+			v.set_model(default0,Color("315566") if i==1 else Color.WHITE)
+	if not env.taken.is_empty():
+		env.taken.clear()
+		if stream0:stream0.sync_parking()
+
+func extra_ride(car:bool):
+	var v=Ride.new()
+	v.setup(env,car,env.guide.spawns[1 if car else 0])
+	if stream0:v.attach(stream0,self)
+	rides.append(v)
+	return v
+
+func release_oldest():
+	if rides.size()<LIMIT_CARS:return
+	var ix:=-1
+	var far:=0.
+	# Retain vehicles parked close to the player, including the original two.
+	for i in range(2,rides.size()):
+		var q=rides[i]
+		var d:=p.distance_squared_to(q.p)
+		if d>far:
+			ix=i
+			far=d
+	if ix<0:return
+	var v=rides.pop_at(ix)
+	if v.root:v.root.queue_free()
+	if v.origin_key!=Fleet.NONE:
+		env.taken.erase(v.origin_key)
+		if stream0:stream0.sync_parking(Vector2(v.origin_key)*.01)
+
+func acquire(item:Dictionary)->bool:
+	if active>=0 or swimming or lock_action>.0 or stun>.0 or item.is_empty():return false
+	var slot:=0 if Fleet.foot(item.kind) else 1
+	var key:Vector2i=item.get("key",Fleet.NONE)
+	if key!=Fleet.NONE:
+		if env.taken.has(key):return false
+		env.taken[key]=true
+	var fp:Vector2=item.p
+	var d:Vector2=item.d
+	var spec:=Fleet.specs(item.kind)
+	# A large replacement car in a very tight parking space may need a small
+	# nudge to clear a kerb. Prefer the exact position, then its own bay.
+	var dest:=Vector2.INF
+	for offset in [.0,.14,-.14,.32,-.32,.61,-.61,.91,-.91,1.26,-1.26,1.81,-1.81,2.36,-2.36,3.26,-3.26,4.02,-4.02,5.3,-5.3]:
+		for lateral in ([.0] if offset==.0 else [.0,.175,-.175,.39,-.39]):
+			var q:Vector2=fp+d*offset+Vector2(-d.y,d.x)*lateral
+			if not env.vehicle_clear(q,d,slot==1,spec[0]-.027,spec[1]*.958):continue
+			var crowded:=false
+			for v in rides:
+				if v.near_dist(q)<v.width+float(spec[0])+.04:crowded=true
+			if crowded:continue
+			dest=q
+			break
+		if dest.is_finite():break
+	if not dest.is_finite():
+		# If the bay opens sideways, look along the street instead.
+		for radius in [1.,2.,3.,4.,5.,6.7,8.1,10.2,12.8,16.]:
+			for j in 20:
+				var a:=TAU*float(j)/20.
+				var q:Vector2=fp+Ride.bearing(a)*radius
+				if q.distance_to(p)<.4 or blocked_by_ride(q):continue
+				if not env.vehicle_clear(q,d,slot==1,spec[0]-.027,spec[1]*.958):continue
+				dest=q
+				break
+			if dest.is_finite():break
+	if not dest.is_finite():
+		if key!=Fleet.NONE:env.taken.erase(key)
+		hint.emit("此处没有可驶出的空间")
+		return false
+	release_oldest()
+	var v=extra_ride(slot==1)
+	v.set_model(item.kind,item.paint,key)
+	v.place(dest,Ride.heading(d))
+	v.safe_pos=dest
+	v.safe_yaw=v.yaw
+	v.spawn=dest
+	v.start_yaw=v.yaw
+	if key!=Fleet.NONE and stream0:stream0.sync_parking(fp)
+	var ok:=interact(rides.size()-1)
+	if ok:
+		v.velocity=clampf(float(item.get("speed",0.)),0.,v.engine_limit)
+		v.wheel_spin=float(item.get("spin",0.))
+		v.pedals=float(item.get("phase",0.))
+		horizontal=v.fwd_speed()
+		current_speed=absf(v.velocity)
+	return ok
 
 func closest()->int:
 	if active>=0:return active
@@ -151,9 +264,15 @@ func interact(force_id:=-1)->bool:
 	if active<0:
 		var which:=closest() if force_id<0 else force_id
 		if which<0:
-			hint.emit("靠近摩托或轿车再按 F，按 M 查看停车位置")
+			hint.emit("靠近车辆、自行车或电动车后按 F")
 			return false
 		if swimming:return false
+		if which>1:
+			var slot:=1 if rides[which].car else 0
+			var last=rides[slot]
+			rides[slot]=rides[which]
+			rides[which]=last
+			which=slot
 		active=which
 		var v=rides[which]
 		v.active=true
@@ -171,8 +290,8 @@ func interact(force_id:=-1)->bool:
 		jumping=false
 		v_y=0.
 		last_look=.0
-		sound.emit("open" if v.car else "start")
-		hint.emit("已上车    W 加速    S 刹车 / 倒车    空格 急刹    F 下车")
+		sound.emit("bell" if v.kind=="cycle" else ("open" if v.car else "start"))
+		hint.emit(v.title()+"     W 加速    S 减速    空格 制动    F 下车")
 	else:
 		var v=rides[active]
 		if absf(v.velocity)>1.89:
@@ -260,7 +379,7 @@ func find_parking(n:int)->bool:
 	v.place(point,dest_heading)
 	v.safe_pos=point
 	v.safe_yaw=dest_heading
-	hint.emit(("轿车" if n==1 else "摩托")+"已停在附近道路，距离 "+str(roundi(p.distance_to(point)))+" 米")
+	hint.emit(v.title()+"已停在附近道路，距离 "+str(roundi(p.distance_to(point)))+" 米")
 	changed.emit()
 	return true
 
@@ -276,6 +395,13 @@ func step(dt:float,input_dir:Vector2,boost:bool,brake:bool,jump:bool):
 	recent_swim=maxf(.0,recent_swim-dt)
 	crowd_contact=maxf(.0,crowd_contact-dt)
 	stamp+=dt
+	action_time=maxf(0.,action_time-dt)
+	stun=maxf(0.,stun-dt)
+	shake=maxf(.0,shake-dt*2.7)
+	if stun>.0:
+		input_dir=Vector2.ZERO
+		jump=false
+	elif guard or action_time>.13:input_dir*=.38
 	previous_pos=p
 	if active>=0:
 		var v=rides[active]
@@ -295,7 +421,12 @@ func step(dt:float,input_dir:Vector2,boost:bool,brake:bool,jump:bool):
 		if env.boundary and notice_timer<=0.:
 			notice_timer=4.
 			hint.emit("已到漫游范围边缘，请沿路返回")
-	else:_walk(dt,input_dir,boost,jump)
+	else:
+		_walk(dt,input_dir,boost,jump)
+		if not shove.is_zero_approx():
+			var forced:Vector2=env.pedestrian(p,shove*dt,y)
+			if not blocked_by_ride(forced):p=forced
+			shove=shove.move_toward(Vector2.ZERO,dt*15.)
 	env.prefetch(p)
 
 func _walk(dt:float,control:Vector2,boost:bool,jump:bool):
@@ -385,13 +516,19 @@ func animate(dt:float,dusk:float):
 	rider.visible=active!=1 and not first_person
 	if active==0:
 		rider.transform=rides[0].root.transform*rides[0].pivot.transform
-		rider.ride(dt,rides[0].steer,current_speed)
+		rider.ride(dt,rides[0].steer,current_speed,rides[0].kind=="cycle",rides[0].pedals,rides[0].kind=="moped")
 	elif active<0:
 		rider.position=pos3()
 		rider.rotation=Vector3(0.,PI-face,0.)
 		if rider.stand(dt,current_speed,wrapf(face-view,-PI,PI),not on_ground and not swimming,v_y,wet):
 			sound.emit("waterstep" if wet>.012 else ("grass" if last_surface in [0,11] else "step"))
-	if camera:follow(dt)
+		if wet<.1 and on_ground:
+			if stun>.0:rider.stagger(stun)
+			elif action_time>.0 or guard:rider.fight(action_time,swing_side,guard)
+	if camera:
+		follow(dt)
+		if shake>.0:
+			camera.position+=camera.basis.x*(sin(stamp*79.)*.071*shake)+camera.basis.y*(cos(stamp*53.)*.05*shake)
 
 func follow(dt:float):
 	var riding:=active>=0
@@ -400,6 +537,8 @@ func follow(dt:float):
 	var front:=Vector3(sin(a)*cos(tilt),-sin(tilt),-cos(a)*cos(tilt))
 	var side:=Vector3(cos(a),0.,sin(a))
 	var eyes:=1.42 if not riding else (1.26 if active==1 else 1.51)
+	var coach:bool=active==1 and rides[1].kind=="shuttle"
+	if coach:eyes=2.51
 	if swimming:eyes=1.443
 	var point:=pos3()+Vector3.UP*eyes
 	var wanted:float=(4.18 if not riding else (6.17 if active==0 else 7.49))*zoom
@@ -407,12 +546,15 @@ func follow(dt:float):
 		wanted=2.89*zoom
 		var swimming_view:=minf(1.46,tilt+.287)
 		front=Vector3(sin(a)*cos(swimming_view),-sin(swimming_view),-cos(a)*cos(swimming_view))
+	if coach:wanted+=2.115*zoom
 	if riding:wanted+=.83*speed
 	if first_person:
 		eyes=1.627 if not swimming else 1.492
 		if swimming:front=Vector3(sin(a)*cos(tilt),-sin(tilt),-cos(a)*cos(tilt))
 		if active==1:
-			point=pos3()+Vector3(0.,1.027,0.)+Vector3(sin(face),.0,-cos(face))*1.44
+			var fwd:=Vector3(sin(face),.0,-cos(face))
+			if coach:point=pos3()+Vector3.UP*1.963+fwd*3.248
+			else:point=pos3()+Vector3.UP*1.104+fwd*(1.74 if rides[1].kind=="wagon" else 1.46)
 		else:
 			point=pos3()+Vector3.UP*(1.69 if active==0 else eyes)
 			if active==0:point+=Vector3(sin(face),.0,-cos(face))*.21
@@ -445,7 +587,7 @@ func follow(dt:float):
 func save_pos()->Dictionary:
 	var list:=[]
 	for v in rides:
-		list.append([v.p.x,v.p.y,v.yaw])
+		list.append([v.p.x,v.p.y,v.yaw,v.kind,v.paint.to_html(false),v.origin_key.x,v.origin_key.y])
 	return {"point":[p.x,p.y],"face":face,"view":view,"tilt":tilt,"active":active,"rides":list,
 		"district":district,"progress":[travelled,ridden,driven,swum],"zoom":zoom,"fpp":first_person}
 
@@ -462,16 +604,41 @@ func restore(data:Dictionary,safe_only:=false):
 	if safe_only or not TownStorage.point_value(data.get("point")):return
 	var slots=data.get("rides",[])
 	var restored:=[false,false]
-	for i in 2:
+	if not slots is Array:return
+	for i in mini(slots.size(),LIMIT_CARS):
 		if not slots is Array or i>=slots.size() or not TownStorage.point_value(slots[i],3):continue
 		var item:Array=slots[i]
 		var q:=Vector2(item[0],item[1])
-		var v=rides[i]
-		if valid_position(q) and env.vehicle_clear(q,Ride.bearing(item[2]),v.car):
+		if not valid_position(q):continue
+		var kind:String=("byd" if i==1 else "roadster")
+		var shade:=Color("315566") if i==1 else Color.WHITE
+		var source:=Fleet.NONE
+		if item.size()>=7 and item[3] is String and Fleet.TITLES.has(item[3]) and item[4] is String:
+			kind=item[3]
+			shade=Color.from_string(item[4],Color.WHITE)
+			if TownStorage.number(item[5]) and TownStorage.number(item[6]):
+				source=Vector2i(int(item[5]),int(item[6]))
+		elif i>1:continue
+		if (i==0 and not Fleet.foot(kind)) or (i==1 and Fleet.foot(kind)):continue
+		if source!=Fleet.NONE and not env.taken.has(source):env.taken[source]=true
+		elif source!=Fleet.NONE and i>1:continue
+		var v=rides[i] if i<2 else extra_ride(not Fleet.foot(kind))
+		v.set_model(kind,shade,source)
+		if v.passable(q,Ride.bearing(item[2])):
 			v.place(q,item[2])
 			v.safe_pos=q
 			v.safe_yaw=v.yaw
-			restored[i]=true
+			if i<2:restored[i]=true
+			else:
+				v.spawn=q
+				v.start_yaw=v.yaw
+		else:
+			if source!=Fleet.NONE:env.taken.erase(source)
+			if i>=2:
+				if v.root:v.root.queue_free()
+				rides.pop_back()
+			else:v.set_model("byd" if i==1 else "roadster",Color("315566") if i==1 else Color.WHITE)
+	if stream0:stream0.sync_parking()
 	var dst:=Vector2(data.point[0],data.point[1])
 	if valid_position(dst):
 		var which:=int(data.get("active",-1))

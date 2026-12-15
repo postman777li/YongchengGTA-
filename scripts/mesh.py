@@ -249,6 +249,14 @@ class Bake:
         x,z=keypos(p)
         return self.cells[f'{x},{z},{layer}']
     def key(self,key):return self.cells[key]
+    def parked(self,p,d,l,w,high,model):
+        # Quantize the same single-precision origin as the MultiMesh buffer.
+        # One capsule is removed together with its body when the player takes it.
+        x,z=struct.unpack('<ff',struct.pack('<ff',*p))
+        if model not in ('commuter','estate','wagon','mini','moped','cycle','runabout','shuttle'):
+            raise ValueError('unknown vehicle '+model)
+        radius=min(l*.47,w*.495)
+        self.meta['fleet'].append([round(x*100),round(z*100),*d,max(.08,l*.5-radius),radius,high,model])
     def coll(self,p,r,h=2,category='solid'):
         self.meta['posts'].append([round(p[0],3),round(p[1],3),round(r,2),h,category])
     def wall(self,a,b,h,category='solid'):

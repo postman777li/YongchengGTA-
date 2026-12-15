@@ -27,6 +27,7 @@ func _material(name_:String)->ShaderMaterial:
 		mat.set_shader_parameter("paper",load("res://assets/posters.png"))
 	if name_=="sign":
 		mat.set_shader_parameter("lettering",load("res://assets/lettering.png"))
+		mat.set_shader_parameter("placenames",load("res://assets/facade_type.png"))
 	if name_=="surface":
 		mat.set_shader_parameter("grass_n",load("res://assets/pbr/lawn_normal.jpg"))
 	if name_=="leaves":

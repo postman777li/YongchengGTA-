@@ -264,6 +264,18 @@ def prepare(primary,surface,water,manual,context,land):
                     if accept(test):
                         a=test;r['use_l']=round(r['length']*length,2);r['use_w']=round(r['width']*width,2)
                         break
+                if a is None and r['id'].startswith('s2039004') and r['times']>=4 and r['usable'] and r['as_height']>48.:
+                    # The bright run beside Jiaotong had been excluded: the
+                    # nominal outline spans the lane. Shift by less than one
+                    # 10 m cell from the manually picked centre and retry.
+                    # The group has 17-storey flats in listings. A ~52 m
+                    # winter estimate supports the type, not the building ID.
+                    anchor=np.array([2224.,-1849.])
+                    test=rectangle(anchor,r['theta'],37.,15.2)
+                    if accept(test):
+                        a=test
+                        r.update(floors=17,band=[10,20],use_l=37.,use_w=15.2,
+                            source='中央名邸六期 · 高层位置推定',sample=pt(anchor,1),shift=round(dist(r['centre'],anchor),1))
                 if a is None:flag='净空或用地冲突'
         if r['area']==2:
             r['floors']=min(11,max(6,r['floors']))

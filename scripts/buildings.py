@@ -81,6 +81,7 @@ def roof_prism(roof,wall,g,top,h,cl,code):
 def closeto(w):
     return LineString([(-3108,-344),(-3069,-499),(-3040,-610),(-3016,-700),(-2974,-852),(-2946,-955)]).distance(w)<20
 def make(bake,b,road,flag,palette=True):
+    if b.get('facade2'):return
     if b['kind'] in ('arena','gov','gate_side'):return
     if b['kind']=='business':
         import cbd_scene

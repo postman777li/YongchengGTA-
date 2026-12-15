@@ -255,7 +255,7 @@ def furn(bake,land):
     for x,z,a,col in [(-3000.84,-1118.19,1.496,'aa5842'),(-3001.2,-1115.48,1.219,'7a948e')]:
         g=Place(bake,(x,z),(sin(a),cos(a)),2)
         g.prop('runabout',0.,0.,-.041,1.0,col=col)
-        g.coll_box(.0,.0,1.142,1.982,1.799)
+        bake.parked((x,z),g.d,1.982,1.142,1.799,'runabout')
         taken.append((x,z))
     for i in range(7):
         # Interleave the lights and benches beside the south approach.

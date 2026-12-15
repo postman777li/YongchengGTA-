@@ -22,6 +22,8 @@ var boundary:=false
 var hit:=Vector2.ZERO
 var guide:Dictionary={}
 var missing:=0
+var taken:={}
+var skip_parked:=false
 var vaults:Array=[]
 
 func setup()->bool:
@@ -166,6 +168,11 @@ func project_out(p:Vector2,r:float,car:=false,foot_y:=-1e4,cam:=false)->Vector2:
 		if (kind==3 and not car) or (kind==5 and not cam) or (kind==6 and car) or foot_y>list[i+5]+hh+.035:
 			i+=8
 			continue
+		if kind==7 and (skip_parked or not taken.is_empty()):
+			var key:=Vector2i(roundi((list[i]+list[i+2]*.5)*100.),roundi((list[i+1]+list[i+3]*.5)*100.))
+			if skip_parked or taken.has(key):
+				i+=8
+				continue
 		var dif:=q-Vector2(list[i],list[i+1])
 		var delta:=Vector2(list[i+2],list[i+3])
 		var normal:=dif-delta*clampf(dif.dot(delta)*list[i+4],0.,1.)
@@ -205,9 +212,9 @@ func pedestrian(p:Vector2,disp:Vector2,bottom:float,r:=.321)->Vector2:
 
 # A chain of discs sweeps the vehicle's oriented rectangle. All movement is
 # substepped, so a motorcycle cannot tunnel through a lamp at 100 km/h.
-func vehicle_clear(p:Vector2,d:Vector2,car:bool)->bool:
-	var r:=.94 if car else .385
-	var axle:=1.33 if car else .675
+func vehicle_clear(p:Vector2,d:Vector2,car:bool,width:=.0,length0:=.0)->bool:
+	var r:=width if width>0. else (.94 if car else .385)
+	var axle:=length0 if length0>0. else (1.33 if car else .675)
 	var N:=5 if car else 4
 	for j in N:
 		var x:=p+d*lerpf(-axle,axle,float(j)/float(N-1))

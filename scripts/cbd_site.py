@@ -62,10 +62,10 @@ def models():
     out[TOWER_B]=row('商务中心区 · 东塔',EAST,35.,35.,podium(EAST,False),109.,26,'east','E19、S2','前排较矮的深色塔楼，基座、层数与塔顶为估计，保留东侧路口。')
     for k,c,w,d,h,n,t in [
         ('33414083',(5192.,-2942.),55.,31.,57.2,14,'arc'),
-        ('a6975166',(5262.,-2937.),36.,33.,79.0,19,'round_n'),
-        ('55c6257b',(5260.,-2843.),33.,35.,76.4,18,'round_s')]:
+        ('a6975166',(5262.,-2937.),36.,33.,93.6,22,'round_n'),
+        ('55c6257b',(5260.,-2843.),33.,35.,104.1,25,'round_s')]:
         g=arc_poly(c,w,d,6.) if t=='arc' else oval(c,w/2,d/2)
-        out[k]=row('城市之星 · '+{'arc':'弧形楼','round_n':'北圆楼','round_s':'南圆楼'}[t],c,w,d,g,h,n,t,'E19、S2、用地 b85e2bcc','原有小轮廓按航拍组团改绘，前后投影及高度估算，次要建筑保留原有图形。')
+        out[k]=row('城市之星 · '+{'arc':'弧形楼','round_n':'北圆楼','round_s':'南圆楼'}[t],c,w,d,g,h,n,t,'E19、S2、用地 b85e2bcc','2023 年日夜照片重估幕墙和塔冠，鼓形楼依封顶报道取 104.1 米。前后楼位、余楼高度和分层均含估测。')
     # White low-rise groups east of the glass tower. Keep the lane to
     # their west and setbacks from both the mall and the channel.
     for j in range(4):
