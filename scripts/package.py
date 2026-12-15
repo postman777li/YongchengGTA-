@@ -29,6 +29,12 @@ TEXT=r"""永城 · 老城与新城      Windows 64 位      @@VERSION@@
   ④ 在地图上选「沱滨水岸」，沿木栈道走下浅滩就能游泳。
      可以往浅处游回岸边，或按 R 回岸。此处仅为游戏体验区。
 
+沿河与双塔
+  ⑤ 在东方大道东南角的默认车位上轿车，按 M 选择第 13 项「商务中心区 · 双塔」
+     或第 14 项「沱滨南路 · 临水广场」，按 Enter 设为目的地，再按 T 辅助驾驶。
+     停车后按 F 下车，沿指引走到广场，按 Q 记下见闻。临水广场在南岸。
+     想游泳请选第 11 项「沱滨水岸」。手记共 29 张见闻卡。
+
 常用操作
   WASD 或方向键移动和驾驶，鼠标看四周，滚轮拉近或拉远。
   Shift 奔跑或加速。空格跳跃或制动。按 S 减速，停稳后倒车。
@@ -70,6 +76,7 @@ STEPS=[
 ('4　换轿车','11_drive.jpg','东方大道 · 雪枫路','沿文化路兜一圈','到东方大道后停稳，按 [F] 下车。步行时按 [2] 调来轿车，跟着指引上车。沿文化路到永兴街，再经雪枫路回到原处。也可以按 [B] 开始计时活动。'),
 ('5　去水岸','14_swim.jpg','沱滨水岸','从木栈道走到浅水里','地图选「沱滨水岸」，走下浅滩会自动换上救生衣。用 [WASD] 游向浅处即可上岸。迷路时按 [R] 回岸。亲水区是游戏设计，切勿据此在现实水域下水。')]
 ALBUM=[('W1_dusk','崇法寺塔　·　树梢之上'),('W17_day','淮海路　·　水煎包出锅'),('L1_day','连栾线　·　沱河桥'),('E2_dusk','东方大道　·　雪枫路口'),('E7_day','永城体育馆　·　球场和步道'),('E17_dusk','人民广场　·　雪枫河廊桥')]
+ALBUM.extend([('E27_dusk','商务中心区　·　湖畔双塔'),('E34_day','沱滨南路　·　扇形草阶'),('E38_dusk','城市之星　·　圆楼门厅')])
 KEYS={
 '步行与视角':[('移动','WASD|方向键'),('跑步','Shift'),('跳跃','空格'),('看四周、拉近或拉远','鼠标|滚轮'),('切换第一、第三人称','C|V'),('换肩','X'),('按住回看','Tab'),('视角回正','Home'),('记下见闻、取送早餐','Q'),('脱困或返回岸边','R')],
 '两种车':[('步行时调摩托、轿车','1|2'),('走近上车，停稳下车','F'),('起步、转向','W|A|D'),('减速，停稳后倒车','S'),('加速','Shift'),('制动','空格'),('辅助驾驶、手动接管','T'),('定速巡航，需手动转向','J'),('鸣笛','Q'),('回看后方','Tab')],
@@ -102,7 +109,9 @@ def html_guide(folder,tag,version):
     for i,(photo,name) in enumerate(ALBUM,1):
         gallery.append(f'<figure>{add(photo+".png",name)}<figcaption><b>0{i}</b>{name}</figcaption></figure>')
     page=(ROOT/'scripts/pages/welcome.html').read_text('utf8')
-    for k,v in [('STEPS','\n'.join(stages)),('ALBUM','\n'.join(gallery)),('KEYS','\n'.join(menus)),('VERSION',version)]:
+    travel=json.loads((LOG/(tag+'_trip.json')).read_bytes())['roads'][0]
+    mins,sec=divmod(round(travel['seconds']),60)
+    for k,v in [('STEPS','\n'.join(stages)),('ALBUM','\n'.join(gallery)),('KEYS','\n'.join(menus)),('VERSION',version),('TRIP',f"推荐路线上，摩托去程约 {travel['distance']/1000:.2f} 公里。一次辅助驾驶测试用时 {mins} 分 {sec} 秒。")]:
         page=page.replace('@@'+k+'@@',v)
     assert '@@' not in page
     txt(folder/'漫游手册.html',page,False)
@@ -134,6 +143,10 @@ def credits(folder,version):
   取相交范围、去重、分段和裁剪后，转换为本地米制坐标，处理无效轮廓；
   按公开影像与建筑间隙补画少量支路、轮廓与地块，并估算路宽、朝向和层数。
   本地衍生数据库随包完整提供，见「资料与许可/城市数据」中的 GeoJSON、CSV 和 JSON。
+  另用五个日期的 Sentinel-2 影像检查公园、球场、空地与重复屋面。
+  两百余条补绘轮廓按照十米像元的大体朝向与间隔估计，部分高度由阴影辅助。
+  采用和排除的明细见「季相楼群补绘.csv」与「多时相运动场.csv」。
+  见闻卡、手册及游戏环境全部用游戏模型绘制，不含卫星影像或网络视频原帧。
   数据库适用 ODbL 1.0，单项内容保留各自的署名和许可。
   GeoJSON 使用 WGS 84 经纬度，局部坐标换算见 crs.json。不可作导航或测绘依据。
   ODbL 仅指该数据库，其他游戏代码、美术、字体及引擎授权分别处理。
@@ -234,13 +247,14 @@ def verify(archive,tag,version,hashes):
         assert all(listed['Yongcheng.'+ext]==sha for ext,sha in hashes.items())
         startup=sp.STARTUPINFO();startup.dwFlags|=sp.STARTF_USESHOWWINDOW;startup.wShowWindow=sp.SW_HIDE
         result=QA/label/'results.json'
-        if result.exists():result.replace(LOG/(label+'_prev.json'))
+        if result.exists():shutil.copy2(result,LOG/(label+'_prev.json'))
+        prior_stamp=result.stat().st_mtime_ns if result.is_file() else -1
         cmd=[str(game/'Yongcheng.exe'),'--headless','--fixed-fps','15','--audio-driver','Dummy','--log-file',str(LOG/(label+'.log')),'--quit-after','30000','--','--verify','--sights','id='+label]
         proc=sp.run(cmd,cwd=game,stdout=sp.PIPE,stderr=sp.STDOUT,startupinfo=startup,creationflags=sp.CREATE_NO_WINDOW,timeout=300)
         (LOG/(label+'.txt')).write_bytes(proc.stdout)
-        assert not proc.returncode and result.exists() and b'ERROR:' not in proc.stdout,proc.stdout[-500:]
+        assert not proc.returncode and result.exists() and result.stat().st_mtime_ns!=prior_stamp and b'ERROR:' not in proc.stdout,proc.stdout[-500:]
         r=json.loads(result.read_bytes())
-        assert not r.get('failures') and len(r['passed'])>=25,r
+        assert not r.get('failures') and len(r['passed'])==len(json.loads((ROOT/'04_game/world/postcards.yc').read_bytes()))+1,r
         sha=hash_file(archive)
         report=dict(tested=datetime.datetime.now().isoformat(timespec='seconds'),version=version,zip=archive.name,
                     size=archive.stat().st_size,sha256=sha,hashes=hashes,files=len(listed)+1,crc=True,links=True,

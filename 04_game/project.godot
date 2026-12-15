@@ -7,7 +7,7 @@ config/name_localized={
 "en": "Yongcheng | Twin Towns",
 "zh": "永城 · 老城与新城"
 }
-config/version="1.0.0"
+config/version="1.1.0"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Yongcheng/TwinTown"
 run/main_scene="res://scenes/Main.tscn"

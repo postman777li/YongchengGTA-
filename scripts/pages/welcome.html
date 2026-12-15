@@ -31,13 +31,14 @@ dialog{padding:0;border:0;max-height:98vh;max-width:98vw;color:white;background:
 <article><i>02</i><div><b>双击 Yongcheng.exe</b><small>同名 .pck 留在旁边，游戏可以离线运行。</small></div></article>
 <article><i>03</i><div><b>选「开始漫游」</b><small>首次从老城出发，也可在主菜单选择起点。</small></div></article></div></div>
 <main class="wrap">
-<section id="route"><div class="head"><div><span class="kicker">01　/　沿路走</span><h2>从老城骑到新城</h2></div><p class="fine">推荐路线去程约 10.17 公里。一次辅助驾驶测试用时 8 分 28 秒，自己开会随速度和红绿灯变化。点击实机图可放大。</p></div>
+<section id="route"><div class="head"><div><span class="kicker">01　/　沿路走</span><h2>从老城骑到新城</h2></div><p class="fine">@@TRIP@@ 实际用时会随车速和红绿灯变化。点击实机图可放大。</p></div>
 <div class="stops" aria-label="行程步骤"></div>
 @@STEPS@@
+<details open><summary>从东方大道还能开到哪儿？</summary><p>在雪枫路口东南角的默认车位坐上轿车，按 <kbd>M</kbd> 选择第 13 项「商务中心区 · 双塔」或第 14 项「沱滨南路 · 临水广场」，按 <kbd>Enter</kbd> 设为目的地，再按 <kbd>T</kbd> 辅助驾驶。停稳后按 <kbd>F</kbd> 下车，沿指引步行到广场。想游泳就选北岸的第 11 项「沱滨水岸」。</p></details>
 </section>
 <section id="story"><div class="head"><div><span class="kicker">02　/　街巷手记</span><h2>在街上多停一会儿</h2></div><p class="fine">按 <kbd>B</kbd> 翻开手记，用 <kbd>Tab</kbd> 换页。选活动会直接前往起点，完成记录保存在这台电脑上。</p></div>
 <div class="glance">
-<article><a class="zoom" href="手册/16_tower_card.jpg"><img loading="lazy" src="手册/16_tower_card.jpg" alt="路上见闻 · 崇法寺塔"></a><h4>找一找塔檐上的风铎</h4><p>从「路上见闻」选一个地方，设好指引，走近按 <kbd>Q</kbd> 记下见闻。一共 24 处。老城有东吊桥和牌坊街，新城可以沿着雪枫河找廊桥。</p></article>
+<article><a class="zoom" href="手册/16_tower_card.jpg"><img loading="lazy" src="手册/16_tower_card.jpg" alt="路上见闻 · 崇法寺塔"></a><h4>找一找塔檐上的风铎</h4><p>从「路上见闻」选一个地方，设好指引，走近按 <kbd>Q</kbd> 记下见闻。一共 29 处。最后一页能找到双塔、扇形草阶和水边圆广场。</p></article>
 <article><a class="zoom" href="手册/17_activities.jpg"><img loading="lazy" src="手册/17_activities.jpg" alt="街头活动 · 早餐与环线"></a><h4>巷里送早饭</h4><p>到摊前按 <kbd>Q</kbd> 取两份薛湖牛肉水煎包，再到巷口和牌坊边交接。想比比车速，可以换摩托或轿车跑 3.62 公里计时环线，依次经过 12 个标记。</p></article>
 <article><a class="zoom" href="手册/18_album.jpg"><img loading="lazy" src="手册/18_album.jpg" alt="永城相册 · 在木栈道上拍照"></a><h4>把傍晚带回家</h4><p><kbd>P</kbd> 进入自由拍照，<kbd>N</kbd> 换天色，滚轮调焦，点左键保存原图。回到手记的「永城相册」可以翻看、放大，或直接打开本机文件夹。</p></article></div>
 </section>
@@ -51,7 +52,7 @@ dialog{padding:0;border:0;max-height:98vh;max-width:98vw;color:white;background:
 <p class="fine">游戏会定时保存。备份时先关闭游戏，保留 travel_a.json、travel_b.json、settings.json 与「相册」文件夹。双份旅程存档交替写入，两个都要保留。</p></div>
 <div>
 <details open><summary>我只想先看一眼家附近。</summary><p>主菜单点「选择起点」。已经在街上就按 M 选地点，点击「直接到达」或按 F。想走过去就选「设为目的地」。打开地图后拖动平移，滚轮缩放，右键留下自己的标记。</p></details>
-<details><summary>为什么按 T 没有自动开车？</summary><p>辅助驾驶仅在两城往返、新城环线、东方大道去水岸的推荐路线上可用。先上车，靠近路线并看准方向。自定点和手动计时活动不支持辅助驾驶。定速巡航用 J，需要自己转弯。</p></details>
+<details><summary>为什么按 T 没有自动开车？</summary><p>辅助驾驶支持两城往返、新城环线、牌坊街去崇法寺塔、体育馆去东方大道，以及东方大道去水岸、双塔或沱滨南路等推荐线路。先上车，靠近线路并看准方向。自定点和手动计时活动不支持辅助驾驶。定速巡航用 J，需要自己转弯。</p></details>
 <details><summary>车卡住了，或者游远了怎么办？</summary><p>按 R 脱困或返回岸边。这会结束进行中的活动。也可以在地图里重新选起点。游戏中的游泳区为虚构设计，现实中请勿据此下水。</p></details>
 <details><summary>画面卡顿、窗口太大或启动失败。</summary><p>Windows 64 位，优先使用支持 Vulkan 的独立显卡。首次着色器编译可能短暂停顿。按 F11 切换全屏，进入「游戏设置」调低画质，限制 30 帧或关闭行人与车辆。若找不到资源，检查是否完整解压、EXE 和 PCK 是否同一版且在同一目录。可对照 SHA256SUMS.txt 校验，并检查显卡驱动与存档目录里的 logs。</p></details>
 <details><summary>这些街景有多接近实地？</summary><p>可玩边界约 52.75 平方公里，含老城、新城和必要联络段。公共外观依据开放路网、建筑轮廓、公开照片和街拍估建。完整核对每家门面、每个路口仍需更多资料。店名、居民、交通和部分园路为游戏创作，许多楼体采用通用样式。室内未开放，地图仅供游戏使用。</p></details>

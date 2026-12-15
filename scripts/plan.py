@@ -5,6 +5,10 @@ from districts import *
 import west_survey as survey
 import east_survey as culture
 import height_review
+import cbd_site
+import river_survey
+import season_sites
+import season_fields
 from shapely import STRtree
 from scipy.spatial import cKDTree
 from pyproj import Transformer
@@ -38,6 +42,9 @@ def getroads():
         if i in ROUND_IDS:direction=1
         name=r['name'] or opp.get(i) or old.get(i,'')
         source='原名' if r['name'] else '同路推断' if i in opp else '街名待核' if i in old else '未命名'
+        if not name and i in (633,574,575,2360,2397,2405):
+            name='沱滨南路'
+            source='E18 道路转折与河弯推断'
         for j,g in enumerate(parts(g0.intersection(LIMIT_AREA),'LineString')):
             if g.length<.22:continue
             # Only one interurban corridor, the bridge and the core approach roads.
@@ -91,6 +98,7 @@ def waterdata():
         if g.area<15:continue
         raw.append(dict(num=i,fid=row['id'],g=g,name=name,kind=typ,width_assumed=w*2))
     # Main river level exists as a centreline beyond the old town polygons.
+    cbd_site.modify_water(raw)
     water=sh.union_all([r['g'] for r in raw]).simplify(.42)
     # The plaza channel is retained. A fictional game-only shallow beach on the north bank
     # is described independently, with a broad graded shoreline for walk-in / walk-out.
@@ -205,8 +213,9 @@ def makebuildings(roads,surface,water,blocks,index,land):
     print('footprint filters',flush=True)
     primary=records('building')
     from fill_review import supplementation
-    others=culture.supplemental(primary)
-    data=primary+others+supplementation(primary,others,surface,water,MANUAL_CLEAR)
+    others=culture.supplemental(primary)+cbd_site.additional()
+    data=cbd_site.changed(primary)+others+supplementation(primary,others,surface,water,MANUAL_CLEAR)
+    data+=season_sites.prepare(data,surface,water,MANUAL_CLEAR,CONTEXT,land)
     original=np.array([b['g'] for b in data],dtype=object)
     oldi=sh.point_on_surface(original)
     context=CONTEXT
@@ -246,6 +255,9 @@ def makebuildings(roads,surface,water,blocks,index,land):
         zone=region(x,z)
         btype=row['class']
         ref=row['id']
+        if ref==river_survey.KEY:
+            misses.append((ref,zone,'E18 00:52、00:57 与 S2 · 露天广场取代原屋面',round(area,2)))
+            continue
         if inside and (area<8.5 or breadth[k]<1.12):
             misses.append((ref,zone,'面积过小或细碎屋面',round(area,2)));continue
         if not inside and area<125:continue
@@ -295,6 +307,12 @@ def makebuildings(roads,surface,water,blocks,index,land):
             front=False
         roof=survey.roof_type(ref,typ,floors,rng,zone,breadth[k])
         typ,floors,h,front,buildingsource,roof=culture.adjust(ref,typ,zone,blocks[block]['id'] if inside else 'FAR',floors,h,g,landtype,front,buildingsource,roof)
+        typ,floors,h,front,buildingsource,roof=river_survey.adjust(ref,typ,floors,h,front,buildingsource,roof)
+        typ,floors,h,front,buildingsource,roof=season_sites.apply(ref,typ,floors,h,front,buildingsource,roof)
+        business=cbd_site.lookup(ref)
+        if business:
+            typ,floors,h,front,roof='business',business['f'],business['h'],False,0
+            buildingsource=business['source']+' · '+business['delta']
         if ref.startswith('e07b0001'):buildingsource+=' · EAB 1613671 退路'
         builds.append({'id':ref,'g':g,'name':row['name'],'zone':zone,'block':blocks[block]['id'] if inside else 'FAR',
             'h':h,'floors':floors,'kind':typ,'road':streetref['num'],'front':int(front),'land':landtype,'cnbh':round(float(heights[k]),2),
@@ -320,13 +338,16 @@ def main():
         if r['g'].intersects(CONTEXT):
             g=clean(r['g'].intersection(CONTEXT))
             if g.area>14:land.append(dict(g=g,name=r['name'],id=r['id'],**{'class':r['class']}))
+    cbd_site.modify_land(land)
     blocks,idx=roadblocks(roads)
     print('blocks',len(blocks),'water',round(water.area),'swim',swim)
     builds,misses=makebuildings(roads,surface,water,blocks,idx,land)
+    season_sites.revise_land(land,builds)
     for block in blocks:
         if not block['count']:block['basis']='检查空地、河道或道路隔离带'
     # A single shared snapshot feeds the game, map and editable Blender assets.
     world=dict(buildings=builds,roads=roads,water=water,water_raw=wraw,blocks=blocks,land=land,swim=swim,surface=surface)
+    season_fields.install(world)
     (WORK/'world.pkl').write_bytes(pickle.dumps(world,protocol=5))
     print('snapshot',round(time.time()-start,2))
     dst=CITY/'edition01';dst.mkdir(exist_ok=True,parents=True)
@@ -335,12 +356,15 @@ def main():
     savegeo(dst/'water.geojson',wraw)
     savegeo(dst/'buildings.geojson',builds)
     culture.ledger(builds)
+    cbd_site.ledger(builds)
+    river_survey.ledger(builds,misses)
+    season_sites.ledger(builds)
     savegeo(dst/'blocks.geojson',blocks)
     savegeo(dst/'land.geojson',land)
     write_csv(dst/'街区.csv',['街区号','区域','用地面积平方米','采用轮廓数','范围','说明','立面'],[
         (b['id'],zone_desc(b['zone']),b['area'],b['count'],b['mode'],b['basis'],'待逐户核验') for b in blocks])
     write_csv(dst/'建筑.csv',['来源编号','区域','街区','项目名','局部东','局部南','层数估计','体高米','CNBH参考','高度来源','类别','有裁剪','邻近路号','沿路','外观','GBHM屋面像元数','GBHM中位米','GBHM八十分位米','双源调整前估计层数'],[
-        (b['id'],zone_desc(b['zone']),b['block'],b['name'],*pt(b['g'].centroid.coords[0]),b['floors'],b['h'],b['cnbh'],b['guess'],b['kind'],b['cut'],b['road'],b['front'],'独立估模' if b['kind'] in ('arena','gov','gate_side') else '通用模块',b['gbhm_px'],b['gbhm_med'],b['gbhm_p80'],b['before_f']) for b in builds])
+        (b['id'],zone_desc(b['zone']),b['block'],b['name'],*pt(b['g'].centroid.coords[0]),b['floors'],b['h'],b['cnbh'],b['guess'],b['kind'],b['cut'],b['road'],b['front'],'独立估模' if b['kind'] in ('arena','gov','gate_side','business') else '通用模块',b['gbhm_px'],b['gbhm_med'],b['gbhm_p80'],b['before_f']) for b in builds])
     write_csv(dst/'道路.csv',['路段编号','子段','来源编号','区域','路名','名称依据','分类','单向','步行','中心线米','暂估净宽米','桥标注段数'],[
         (r['num'],r['part'],r['fid'],zone_desc(r['zone']),r['name'],r['source'],r['kind'],r['one'],r['walk'],round(r['g'].length,1),r['w'],len(r['bridges'])) for r in roads])
     write_csv(dst/'裁剪排除.csv',['来源编号','区域','原因','原轮廓面积平方米'],misses)

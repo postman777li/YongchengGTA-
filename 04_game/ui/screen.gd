@@ -717,7 +717,7 @@ func atlas():
 	bold("永城     /     游览示意图",left_width+48.,56.,20,TEAL)
 	if not game.from_title:
 		var visible_marks:=marks_enabled and zoom_level>=7
-		var mlabel:="见闻  %02d / 24     Q"%game.encounters.size()
+		var mlabel:="见闻  %02d / %02d     Q"%[game.encounters.size(),game.ground.guide.event.size()]
 		button("marks",mlabel,Rect2(left_width+352.,26.,202.,45.),visible_marks,false,17)
 	button("back","返回  M",Rect2(w-153.,25.,124.,47.),false,false,18)
 	for i in 4:

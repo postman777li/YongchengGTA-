@@ -11,9 +11,10 @@ QA=Path(os.environ['APPDATA'])/'Yongcheng/TwinTown/QA_01'
 LOG=ROOT/'work/logs'
 TEMP=ROOT/'work/portable_test'/'双城 漫游'
 GAME=ROOT/'04_game'
-REL=ROOT/'release/Windows'
+REL=Path(os.environ.get('YC_RELEASE',ROOT/'release/Windows')).resolve()
 GODOT=next((ROOT/'tools/Godot').glob('*console.exe'))
 RUNS={'menu':['--verify'],'visits':['--verify','--sights'],'breakfast':['--verify','--outings'],
+      'twin':['--verify','--course','--east-town','--twin-trip'],'south':['--verify','--course','--east-town','--south-trip'],
       'trip':['--verify','--course'],'coast':['--verify','--course','--east-town','--swim-trip'],'pagoda':['--verify','--course','--tower-trip'],
       'views':['--screens','--pairs'],'survey':['--screens','--pairs','--survey-sites'],'area':['--screens']}
 EDITOR={'walk':'footways','lanes':'lanes','clearance':'survey','routes':'drives','roads':'roads','navigate':'navigation'}
@@ -36,10 +37,11 @@ def check(tag,cases):
         start=time.monotonic()
         print('START',step,flush=True)
         result=None
-        if step=='profile':
-            profiles(label,True)
+        if step in ('profile','legacy'):
+            profiles(label,True,step=='legacy')
             stats=json.loads((LOG/(label+'.json')).read_bytes())
             summary.append(dict(step=step,id=label,ok=True,passed=sum(len(x['passed']) for x in stats),time_s=round(time.monotonic()-start,2)))
+            dump(LOG/(tag+'_batch.json'),dict(hashes=docs,result=summary))
             continue
         if step in EDITOR:
             cwd=GAME
@@ -53,7 +55,8 @@ def check(tag,cases):
             if headset:cmd+=['--headless','--fixed-fps','15']
             cmd+=['--',*RUNS[step],'id='+label]
             result=QA/label/'results.json'
-            if result.is_file():result.replace(LOG/(label+'_last.json'))
+            if result.is_file():shutil.copy2(result,LOG/(label+'_last.json'))
+            prior_stamp=result.stat().st_mtime_ns if result.is_file() else -1
         info=sp.STARTUPINFO()
         info.dwFlags|=sp.STARTF_USESHOWWINDOW;info.wShowWindow=sp.SW_HIDE
         path=LOG/(label+'.txt')
@@ -63,7 +66,7 @@ def check(tag,cases):
         text=path.read_text(encoding='utf8',errors='replace')
         row=dict(id=label,step=step,ok=proc.returncode==0 and not ('SCRIPT ERROR' in text or 'ERROR:' in text),exit=proc.returncode,time_s=dt)
         if result:
-            if not result.is_file():row.update(ok=False,error='No report file')
+            if not result.is_file() or result.stat().st_mtime_ns==prior_stamp:row.update(ok=False,error='No fresh report file')
             else:
                 data=json.loads(result.read_bytes())
                 row.update(ok=row['ok'] and not data.get('failures'),passed=len(data.get('passed',[])),failed=data.get('failures',[]),shots=data.get('shot_count',data.get('camera_count',0)))

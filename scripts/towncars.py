@@ -113,7 +113,61 @@ def high_roof(c,van):
         body.sphere((s*(W-.205),.713,-L+.015),.085 if van else .107,.158 if van else .079,.061,'ad251f',TAIL,8,4)
         body.box((s*(W-.205),.706,-L-.039),.127,.031,.027,'e78e63',TAIL)
     body.box((0.,H-.109,k1-.009),.441,.027,.046,'ba4432',TAIL)
+def parked_lod(c,key):
+    """A distant model keeps the exact stance and wheelbase. Used only on
+    static parked cars, with the same paint custom data as the close model."""
+    m=c[0]
+    # length and width are half extents. Last four Z values define the
+    # base of the rear glass, both ends of the roof and the windscreen.
+    W,L,A,R,H,B,S,Z,K,F={
+        'commuter':(.925,2.32,1.365,.335,1.491,.956,-1.65,-.817,.359,.955),
+        'estate':(.925,2.32,1.365,.335,1.517,.953,-1.99,-1.717,.359,.955),
+        'mini':(.775,1.573,.964,.268,1.598,.914,-1.475,-1.225,.545,1.185),
+        'wagon':(.859,2.213,1.347,.313,1.897,.911,-2.11,-1.929,1.312,1.829)
+    }[key]
+    is_van=key in ('mini','wagon')
+    lo=.168 if key=='mini' else .198
+    def rim(z,b,h,low):
+        return [(-b*.94,lo,z),(-b,low,z),(-b*.88,h,z),(b*.88,h,z),(b,low,z),(b*.94,lo,z)]
+    rows=[rim(-L,W*.84,B-.105,B-.25),rim(-L+.255,W,B,B-.078),rim(L-.46,W,B-.077,B-.159),rim(L,W*.81,B-.197,B-.27)]
+    def face(a,b,c0,d,expect,col=PAINT,ctrl=SHINE):
+        n=unit(cross(vec(a,b),vec(a,d)))
+        if dot(n,expect)<0:n=scale(n,-1.)
+        m.quad(a,b,c0,d,n,col,ctrl)
+    for k in range(len(rows)-1):
+        for j in range(5):
+            face(rows[k][j],rows[k][j+1],rows[k+1][j+1],rows[k+1][j],(-1.,.3,0.) if j<2 else (1.,.3,0.) if j>2 else UP)
+    for s,row in [(-1,rows[0]),(1,rows[-1])]:
+        normal=(0.,0.,s)
+        for j in [0,1]:
+            m.quad(row[j],row[j+1],row[4-j],row[5-j],normal,PAINT,SHINE)
+        for a in [-1,1]:
+            m.face((W*.549*a,s*(L+.004)),(0.,s),.345,B-.406,.119,LIGHT if s==1 else 'a22319',HEAD if s==1 else TAIL)
+        m.face((0.,s*(L+.008)),(0.,s),.431,B-.544,.13,'35576e')
+        m.face((0.,s*(L+.006)),(0.,s),W*1.36,lo+.045,.104,TRIM)
+    # Four sloped windows, one roof and narrow, solid pillars.
+    p0,p1=.88*W,(.77 if is_van else .716)*W
+    def top(a,h,t0,t1):return [(-a,h,t0),(a,h,t0),(a,h,t1),(-a,h,t1)]
+    low=top(p0,B-.092,S,F)
+    high=top(p1,H,Z,K)
+    m.quad(*high,UP,PAINT,SHINE)
+    for i,n in enumerate([(0.,.48,-1.),(1.,.13,0.),(0.,.46,1.),(-1.,.13,0.)]):
+        j=(i+1)%4
+        face(low[i],low[j],high[j],high[i],n,GLASS,WINDOW)
+        m.beam(low[i],high[i],.041,PAINT,SHINE,4,cap=False)
+        if i%2==1:
+            s=n[0]
+            m.beam((s*p0,B-.044,(Z+K)*.5),(s*p1,H,(Z+K)*.5),.038,TRIM,sides=4,cap=False)
+    # Tires are circular even when seen in profile. Keep hubs only outside.
+    for s in (-1,1):
+        for z in (-A,A):
+            x=s*(W-.012)
+            m.beam((x-s*.191,R,z),(x+s*.023,R,z),R,RUBBER,sides=10)
+            m.beam((x+s*.024,R,z),(x+s*.034,R,z),R*.572,ALLOY,STEEL,8)
+
 def assets(bake):
+    for name in ('commuter','estate','wagon','mini'):
+        parked_lod(bake.key('parked_lod_'+name),name)
     axle=bake.key('sedan_axle')
     w=Cell();wheel(w,detail=False)
     for x in [-.806,.806]:shift_mesh(axle[0],w[0],(x,.0,.0))

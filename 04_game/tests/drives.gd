@@ -15,11 +15,11 @@ func run():
 	nav.build(terr)
 	var args:=OS.get_cmdline_user_args()
 	var loops:=int(args[0]) if args.size()>0 else 1
-	for k in ["east","west","loop","swim","tower","sports","home","waterfront"]:
+	for k in ["east","west","loop","swim","tower","sports","home","waterfront","twinride","southride"]:
 		for i in 2:
 			for j in (loops if k in ["east","west"] else 1):
 				survey(k,i,j)
-	if runs.size()!=12+4*loops:fails+=1
+	if runs.size()!=16+4*loops:fails+=1
 	var dst=ProjectSettings.globalize_path("res://../work/logs/route_tests.json")
 	var out=FileAccess.open(dst,FileAccess.WRITE)
 	out.store_string(JSON.stringify(runs,"\t"))

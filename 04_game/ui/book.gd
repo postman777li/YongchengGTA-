@@ -1,7 +1,7 @@
 extends RefCounted
 const Nav=preload("res://core/guide.gd")
 const Outing=preload("res://core/outings.gd")
-const ORDERS=["arch_s","arch_n","wires","lane_n","alley","lane_exit","buns","second_stove","market","moat","tower","east_gate","ri_yue","lakeside","span","arena","greenring","ballgame","avenue","square","reading","xing","shore","shore2"]
+const ORDERS=["arch_s","arch_n","wires","lane_n","alley","lane_exit","buns","second_stove","market","moat","tower","east_gate","ri_yue","lakeside","span","arena","greenring","ballgame","avenue","square","reading","xing","shore","shore2","cbd_column","cbd_bank","river_wheat","river_fan","river_circle"]
 const MENU=["路上见闻","街头活动","永城相册"]
 const WARM=Color("f4eddb")
 const ASH=Color("6d7871")

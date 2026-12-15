@@ -57,7 +57,20 @@ func _sees_water(p:Vector2)->bool:
 		if eye.y>.33 and dist>26.:continue
 		for wave in [.0,-.52,.52,1.,-1.]:
 			var test:Vector2=p+(dir+side*wave)*dist
-			if ground.terrain_code(test) in [3,7,8,9]:return true
+			var hit:int=ground.terrain_code(test)
+			if hit not in [3,7,8,9]:continue
+			if dist<24. or camera.position.y>9.:return true
+			# Looking along a road, a narrow canal behind a raised bank can
+			# occupy a sample in plan while its surface is fully below the
+			# sight line. Allow for the camera moving during this probe.
+			var visible_water:=true
+			for t in [.70,.81,.895]:
+				var probe:=p.lerp(test,t)
+				var level0:float=ground.height(probe)
+				if level0>lerpf(camera.position.y,Ground.WATER,t)+.19:
+					visible_water=false
+					break
+			if visible_water:return true
 	return false
 
 func refresh(dt:float):

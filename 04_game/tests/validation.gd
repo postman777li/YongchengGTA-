@@ -48,6 +48,18 @@ var rolling:=false
 var partial_time:=0.
 var trace_headroom:=INF
 var running_route:=""
+var scenario:="east"
+var quality_index:=1
+var samples_fast:=[]
+var cpu_game_us:=0
+var cpu_physics_us:=0
+var last_sample:=-1.
+var max_steer:=.0
+var max_observed_speed:=.0
+var market_progress:=.0
+var last_traffic:=0.
+var diag:=false
+var primary:="east"
 
 func setup(root):
 	game=root
@@ -58,6 +70,9 @@ func setup(root):
 	for a in args:
 		if a.begins_with("id="):label=a.substr(3).validate_filename()
 		if a.begins_with("seconds="):duration=clampf(float(a.substr(8)),15.,1900.)
+		if a.begins_with("scenario="):scenario=a.substr(9)
+		if a.begins_with("quality="):quality_index=clampi(int(a.substr(8)),0,2)
+	diag="--trace" in args
 	dir=game.store.root_path.path_join(label)
 	DirAccess.make_dir_recursive_absolute(dir)
 	print("验证独立目录 ",dir)
@@ -79,6 +94,17 @@ func tick(dt:float):
 	if benchmark and record:
 		elapsed_real=float(now-record_start)*.000001
 		travel_deltas.append(micro*.001)
+		if diag and (elapsed_real-last_sample>.16 or micro>29000):
+			last_sample=elapsed_real
+			var a=game.actor
+			var w=game.river_view
+			samples_fast.append([elapsed_real,a.p.x,a.p.y,a.current_speed,micro*.001,cpu_game_us*.001,cpu_physics_us*.001,
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+				w!=null and w.enabled,game.stream.placed.size(),game.citylife.active.size(),game.nav.progress,
+				game.ground.obstacles_at(a.p).size()/8])
+		cpu_game_us=0
+		cpu_physics_us=0
 		if micro>56000:
 			var item=[snappedf(micro*.001,.01),game.actor.p.x,game.actor.p.y,elapsed_real]
 			time_max.append(item)
@@ -110,11 +136,19 @@ func control(dt:float)->Array:
 		var car=game.actor.rides[game.actor.active]
 		if car.crashed:count_crash+=1
 		speed_total+=absf(car.velocity)*dt
+		max_steer=maxf(max_steer,absf(car.steer))
+		max_observed_speed=maxf(max_observed_speed,absf(car.velocity))
+		if scenario=="market":market_progress=game.nav.progress
 		if (not game.pilot.active or game.pilot.stopped_at_end) and not near_goal:
 			near_goal=true
 			var prev=running_route
 			if not game.pilot.stopped_at_end:
 				errors.append("辅助驾驶未按计划抵达 "+prev+" "+str(game.actor.p))
+				record=false
+				report_bench()
+				return [Vector2.ZERO,true,false]
+			if scenario!="east":
+				errors.append("专项路线长度不足，提前结束 "+scenario)
 				record=false
 				report_bench()
 				return [Vector2.ZERO,true,false]
@@ -393,18 +427,95 @@ func stage_drive(key:String):
 	if key=="east":game.stream.request(a.p,Vector2.ZERO,true)
 	print("起点 ",key,p)
 
+func night_market_path()->PackedVector2Array:
+	# Public roadway only. Repeated slow left U-turns remain inside the
+	# 10.2 m carriageway, either side of the market stalls on the pavement.
+	var mid:=Vector2(-3133.1,-515.71)
+	var u:=Vector2(284.,72.354).normalized()
+	var v:=Vector2(-u.y,u.x)
+	var pts:=PackedVector2Array()
+	for lap in 8:
+		for s in [-1.,1.]:
+			var turn:Vector2=mid+s*38.*u
+			pts.append(mid+s*v*3.35)
+			for j in 17:
+				var angle:=PI*j/16.
+				pts.append(turn+s*3.35*(v*cos(angle)+u*sin(angle)))
+	pts.append(mid-v*3.35-u*26.)
+	return pts
+
+func test_window():
+	var a=game.actor
+	var v=a.rides[0]
+	var nav=game.nav
+	nav.cancel()
+	var along:=.0
+	var aim:=7
+	primary="home" if "--west" in args else "east"
+	if scenario=="market":
+		aim=2
+		primary="market"
+		nav.arc_key="market"
+		nav.path_vehicle=true
+		nav.set_polyline(night_market_path())
+	else:
+		nav.trail(primary)
+		if primary=="home":aim=0
+		if scenario=="bridge":along=7300. if primary=="home" else 3510.
+		if scenario=="newtown":along=3300. if primary=="home" else 7550.
+	var p:Vector2=nav.fetch(along)
+	var dir:Vector2=p.direction_to(nav.fetch(along+1.8))
+	v.place(p,Ride.heading(dir))
+	v.active=true
+	a.p=p
+	a.active=0
+	a.y=v.vertical
+	a.face=v.yaw
+	a.view=v.yaw
+	a.tilt=.157
+	a.cam_ready=false
+	a.first_person=false
+	game.citylife.clear_area()
+	game.ground.prefetch(p)
+	game.stream.request(p,Vector2.ZERO,true)
+	running_route=primary
+	nav.show_way=true
+	nav.target=-1
+	nav.point=nav.path[-1]
+	nav.destination="夜市路段" if primary=="market" else "行程测试"
+	nav.just_selected=true
+	nav.keep_driving=true
+	nav.progress=nav.snap(v.p,true)
+	transitions.append([primary,elapsed_real,p.x,p.y])
+	while not game.stream.all_ready():await hold(1)
+	await hold(25)
+	nav.target=aim
+	game.pilot.begin(nav,v)
+	game.pilot.use_signals=false
+	game.pilot.cruise_speed=7.1 if scenario=="market" else 23.85
+
 func run_bench():
-	game.store.config.quality=1
+	game.store.config.quality=quality_index
 	game.store.config.traffic=not "--quiet-road" in args
-	game.store.config.crowd=true
+	game.store.config.crowd=not "--quiet-foot" in args
 	game.store.config.show_fps=false
 	game.apply_settings()
 	Engine.max_fps=0 if "--uncapped" in args else 60
-	game.begin_play(0,false)
+	game.begin_play({"market":2,"bridge":5,"newtown":6}.get(scenario,0),false)
 	await wait_play()
-	stage_drive("east")
-	await hold(83)
+	game.setup_time(1. if "--dusk" in args or scenario=="market" else .0)
+	if "--no-mirror" in args:
+		game.river_view.plane.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		game.river_view=null
+	if "--no-ui" in args:game.ui.visible=false
+	if scenario=="east":
+		stage_drive("east")
+		await hold(83)
+	else:
+		await test_window()
 	ticking=true
+	cpu_game_us=0
+	cpu_physics_us=0
 	record_start=Time.get_ticks_usec()
 	record=true
 	print("START BENCH duration ",duration)
@@ -420,6 +531,11 @@ func report_bench():
 		"gpu":RenderingServer.get_video_adapter_name(),"vram_mib":highest_video,"engine_memory_mib":highest_memory,"peak_draws":peak_draw,
 		"samples":city_samples,"metres":speed_total,"transitions":transitions,"collisions":count_crash,"min_loaded_fraction":trace_headroom,
 		"max_upload_ms":game.stream.max_attach_ms,"cells":game.stream.loaded_cells,"injuries":errors,"traffic":game.store.config.traffic,"renderer":RenderingServer.get_current_rendering_method()}
+	data.merge({"scenario":scenario,"direction":primary,"quality":quality_index,"lighting":"dusk" if game.light.dusk>.5 else "day",
+		"max_steer":max_steer,"max_speed":max_observed_speed,"market_progress":market_progress,"final_pos":[game.actor.p.x,game.actor.p.y]})
+	if diag:
+		data["trace_columns"]=["s","x","z","speed","frame_ms","cpu_game_ms","cpu_physics_ms","draws","primitives","mirror","cells","life","progress","local_segments"]
+		data["trace"]=samples_fast
 	save_report(data)
 	print("BENCH COMPLETE ",data.frame_ms," fps ",data.fps," errors ",errors," contacts ",count_crash," metres ",speed_total)
 	game.audio0.shutdown()
@@ -484,11 +600,13 @@ func course():
 	check(a.active==start_at,"从默认停车位上车")
 	var schedule=["east","loop","home"] if start_at==0 else ["loop","home"]
 	if "--swim-trip" in args:schedule=["waterfront"]
+	if "--twin-trip" in args:schedule=["twinride"]
+	if "--south-trip" in args:schedule=["southride"]
 	if "--tower-trip" in args:schedule=["tower"]
 	for k in schedule:
 		if k=="loop":game.game_action("loop")
-		if k in ["tower","waterfront","home"]:
-			n.place_target(1 if k=="tower" else (10 if k=="waterfront" else 0),a.p,true)
+		var route_goals={"tower":1,"waterfront":10,"home":0,"twinride":12,"southride":13}
+		if k in route_goals:n.place_target(route_goals[k],a.p,true)
 		press(KEY_T)
 		check(game.pilot.active and n.arc_key==k,"从日常玩法启动辅助驾驶 "+k+" key="+n.arc_key)
 		if not game.pilot.active:break
@@ -548,6 +666,28 @@ func course():
 		roads.append(row)
 		if not ok:break
 		await sim(14)
+		if k in ["twinride","southride"]:
+			press(KEY_F)
+			await sim(30)
+			check(a.active<0,"靠近新城广场时安全下车 "+k)
+			var end_goal:int=route_goals[k]
+			var entry_id:String=n.ENTRIES[end_goal]
+			if not n.on_foot_path:
+				n.place_target(end_goal,a.p,false)
+				await sim(4)
+			var reached_walk:bool=n.on_foot_path
+			var feet:PackedVector2Array=n.path.duplicate()
+			row["walk_m"]=n.total
+			print("WALK ARRIVAL ",entry_id," ",a.p," ",n.on_foot_path," ",n.total,"m ",feet.size())
+			var reached_event:=false
+			if reached_walk and await walk_path(feet,.359):
+				await sim(28)
+				if game.event_id>=0 and g.guide.event[game.event_id][0]==entry_id:
+					press(KEY_Q)
+					await sim(17)
+					reached_event=game.encounters.has(entry_id)
+			row["walk_success"]=reached_event
+			check(reached_event,"下车按步行引导抵达广场并收录见闻 "+k)
 		if k=="east":
 			press(KEY_F)
 			await sim(29)
@@ -748,7 +888,11 @@ func book_tests():
 	await hold(3)
 	var ui=game.ui
 	var record0=ui.book
-	check(game.state=="journal" and record0.events.size()>=24,"B 打开见闻册")
+	check(game.state=="journal" and record0.events.size()==game.ground.guide.event.size(),"B 打开见闻册")
+	ui.book.action("entry"+str(record0.events.size()-1))
+	await hold(5)
+	await shot("16_last_page")
+	check(record0.pos==record0.events.size()-1 and record0.pos>=24,"见闻册末页显示新增卡片")
 	ui.book.action("entry10")
 	await shot("16_tower_card")
 	press(KEY_DOWN)
@@ -948,7 +1092,7 @@ func visit_sights():
 			entry["trace"]=str(path0)
 		rows.append(entry)
 		if not headless:await shot("sight_"+id)
-	if selected.is_empty():check(game.encounters.size()>=24 and rows.size()>=24,"24 处街头见闻全部记入手记")
+	if selected.is_empty():check(game.encounters.size()==g.event.size() and rows.size()==g.event.size(),"%d 处街头见闻全部记入手记"%g.event.size())
 	game.manual_save(false)
 	save_report({"passed":passed,"failures":errors,"data":rows,"walked_m":left,"ms_max":longest,"encounters":game.encounters.size()})
 	print("SIGHTS END ",passed.size()," ",rows.size()," ",left," m ERRORS ",errors)

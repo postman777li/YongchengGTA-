@@ -147,6 +147,36 @@ void fragment(){
         metal=.38;
         spec=.53;
     }
+    if(kind==23){
+        // Unit UV is one pane of an office curtain wall, with a recessed
+        // spandrel, a floating ceiling, mullions, blind and changing room light.
+        vec3 dir=normalize(CAMERA_POSITION_WORLD-wp);
+        float view=clamp(abs(dot(n,dir)),0.,1.);
+        float fr=pow(1.-view,3.);
+        vec2 pixel=min(vec2(.42),fwidth(UV));
+        vec2 side=abs(UV-.5);
+        float vbar=smoothstep(.479-pixel.x,.497,side.x);
+        float crossbar=1.-smoothstep(.006,.016+pixel.y,abs(UV.y-.304));
+        float band=smoothstep(.758-pixel.y,.783+pixel.y,UV.y);
+        float grid=mix(1.,.17,smoothstep(.04,.32,max(pixel.x,pixel.y)));
+        float frame=grid*max(vbar,crossbar*.84);
+        float blind=smoothstep(.036,.19,UV.y)*(1.-band);
+        float louvers=.85+.15*cos(86.*UV.y)*(1.-smoothstep(.008,.048,pixel.y));
+        vec3 ref=reflect(-dir,n);
+        vec3 sky=sky_glass(n,dir,.83);
+        sky*=.72+.56*noise2(ref.xz*4.82+2.52*ref.y);
+        float lower=1.-smoothstep(-.33,.045,ref.y);
+        vec3 panel=base*(.98-.41*band);
+        float on=step(.05,code.y)*smoothstep(code.y*.764,.206+code.y*.764,dusk);
+        vec3 lamp=mix(vec3(.53,.68,.79),vec3(1.,.62,.32),smoothstep(.32,.61,code.y));
+        float power=.21+.37*fract(code.y*31.1);
+        vec3 room=lamp*(power*louvers*on*blind*(1.-.78*fr));
+        room*=.52+.48*smoothstep(.02,.24,UV.x+.184*code.y);
+        base=mix(panel,sky,.18+fr*.22);
+        base=mix(base,vec3(.041,.067,.082),frame);
+        glow=((.27-.075*lower)*sky+room)*(1.-frame*.77);
+        spec=.52;rough=.203+frame*.14;metal=.306;
+    }
     if(kind==21){
         rough=.46;
         glow=base*(.136+dusk*.51);

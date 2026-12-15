@@ -56,12 +56,29 @@ def dump(path,data,pretty=False):
     path.parent.mkdir(exist_ok=True,parents=True)
     path.write_text(json.dumps(data,ensure_ascii=False,allow_nan=False,indent=2 if pretty else None,separators=(',',':') if not pretty else None),encoding='utf-8')
 def load(path):return json.loads(Path(path).read_bytes())
-def geom2json(g):return json.loads(sh.to_geojson(sh.transform(g,lambda x:x.round(3))))
+def quantize(g,digits):
+    # A tiny ring or a pair of parallel edges can collapse after rounding.
+    # Preserve the winding of ordinary features and repair only affected ones.
+    a=sh.transform(g,lambda x:x.round(digits))
+    if a.is_valid and not a.is_empty:return a
+    # Projection can turn an exactly repeated vertex into a zero-area spur.
+    # Keep area features polygonal for software that rejects mixed layers.
+    if g.geom_type in ('Polygon','MultiPolygon'):
+        fixed=a.buffer(0)
+        if fixed.is_valid and not fixed.is_empty and abs(fixed.area-g.area)<.0025*max(1e-25,g.area):
+            return fixed
+    # Retain the original order of directed roads even when a very short
+    # bend collapses to a point.
+    if not g.is_empty and g.is_valid:
+        b=sh.set_precision(g,10.**-digits,mode='valid_output')
+        if b.is_valid and not b.is_empty and b.geom_type==g.geom_type:return b
+    return clean(g)
+def geom2json(g):return json.loads(sh.to_geojson(quantize(g,3)))
 def savegeo(path,rows,geo=True):
     features=[]
     for r in rows:
         g=r['g']
-        geojson=json.loads(sh.to_geojson(sh.transform(unproject(g),lambda x:x.round(7)))) if geo else geom2json(g)
+        geojson=json.loads(sh.to_geojson(quantize(unproject(g),7))) if geo else geom2json(g)
         features.append(dict(type='Feature',geometry=geojson,properties={k:v for k,v in r.items() if k!='g'}))
     dump(path,dict(type='FeatureCollection',features=features))
 def getgeo(path,geo=True):

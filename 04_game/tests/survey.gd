@@ -16,7 +16,7 @@ func initialize0():
 		var v=Vehicle.new()
 		v.setup(env,n==1,env.guide.spawns[n])
 		print("spawn ",n," ",v.p," free ",env.vehicle_clear(v.p,v.forward(),v.car)," exit ",v.exit_point())
-		for k in ["east","west","loop","swim","sports","tower","home","waterfront"]:
+		for k in ["east","west","loop","swim","sports","tower","home","waterfront","twinride","southride"]:
 			test_drive(k,v)
 	print("completed ",errors)
 	quit(0 if errors==0 else 2)

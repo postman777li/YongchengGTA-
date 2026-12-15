@@ -22,7 +22,7 @@ HERO=SRC/'地标'
 GALLERY=SRC/'机位'
 UNITS=['主体','地面','中景','细部','近物','地标','外观']
 MODULES={'land':'地坪与河流','houses':'房屋与院落','trees':'绿化','streets':'标线与道路','landmarks':'地标与公共空间','district':'样板街与水岸','alleys':'支巷和院墙','extras':'街区细部'}
-KINDS_CN={'west':'老城住户','east':'多层住户','flat':'公寓','tower':'高层','office':'办公','public':'公共建筑','hall':'大跨空间','arena':'体育馆','gov':'市府楼'}
+KINDS_CN={'business':'商务中心区','west':'老城住户','east':'多层住户','flat':'公寓','tower':'高层','office':'办公','public':'公共建筑','hall':'大跨空间','arena':'体育馆','gov':'市府楼'}
 AXIS='1 Blender 单位 = 1 m。+X 向东，+Y 向北，+Z 向上。游戏坐标 (X,Y,Z) 转为 (X,-Z,Y)。'
 SETTINGS='第 1 帧是日间，第 121 帧是蓝调暮色。F12 渲染。选择物体后按小键盘句点聚焦，Tab 编辑网格，N 展开工具栏。'
 POSTERS=ASSETS/'posters.png'

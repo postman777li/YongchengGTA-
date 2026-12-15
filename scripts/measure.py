@@ -4,7 +4,7 @@ import sys,json,psutil,subprocess,os,time,hashlib,re,shutil
 ROOT=Path(__file__).resolve().parents[1]
 LOG=ROOT/'work/logs'
 QA=Path(os.environ['APPDATA'])/'Yongcheng/TwinTown/QA_01'
-def run(tag,seconds=900,extra=(),rel=ROOT/'release/Windows'):
+def run(tag,seconds=900,extra=(),rel=Path(os.environ.get('YC_RELEASE',ROOT/'release/Windows')).resolve()):
     assert re.fullmatch(r'[A-Za-z0-9_-]+',tag)
     if (QA/tag/'results.json').exists():shutil.copy2(QA/tag/'results.json',LOG/(tag+'_previous.json'))
     exe=rel/'Yongcheng.exe'

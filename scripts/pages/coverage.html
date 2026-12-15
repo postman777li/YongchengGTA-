@@ -211,7 +211,7 @@ function overview(){
  else if(mode==='road')t+='<h3>游戏道路</h3><div class="key">'+['双向','单向','步行','导航主图之外'].map((s,i)=>'<button disabled><i style="background:'+['#2d6d67','#5c8099','#cf8154','#998a88'][i]+'"></i>'+s+'</button>').join('')+'</div><p>用鼠标点选一段路，可查看测点和净空。未按街道核查现实通车情况。</p>'
  else if(mode==='district'&&!view)t+='<div class="key">'+Object.entries(names).reverse().map(([k,x])=>'<button data-zone="'+k+'"><i style="background:'+areas[k]+'"></i>'+x+'<b>'+meta.zone[k].街区+' 块</b></button>').join('')+'</div>'
  if(view)t+='<div class="short"><button data-back>清除筛选</button><button data-reset>查看全图</button></div><h3>结果　'+set.length+'</h3><div class="rows">'+set.map(b=>chip(b.id,b.id,cl[b.type]+' · '+b.count+' 条')).join('')+'</div>'
- else t+='<h3>按建模状态查看</h3><div class="key">'+key+'</div>'+note('普通楼体按开放轮廓和区域高度估算。未逐栋、逐店实勘。空地待核表示没有足够的楼体资料，实地可能已有建筑。')+'<div class="short"><a href="覆盖说明.md">阅读统计口径</a><a href="优先补查.csv" download>补查表 ↓</a><a href="受限点组.csv" download>受限点 ↓</a><a href="../../01_reference/实景与依据.md">实景索引</a></div>'
+ else t+='<h3>按建模状态查看</h3><div class="key">'+key+'</div>'+note('普通楼体按开放轮廓和区域高度估算。卫星亮面补绘已单独标出，栋数和楼高仍需实地核对。空地待核处可能已有建筑。')+'<div class="short"><a href="覆盖说明.md">阅读统计口径</a><a href="优先补查.csv" download>补查表 ↓</a><a href="受限点组.csv" download>受限点 ↓</a><a href="../../01_reference/实景与依据.md">实景索引</a><a href="空地季相.csv" download>空地判读 ↓</a><a href="../../02_city/edition01/季相楼群补绘.csv" download>屋面补绘 ↓</a><a href="../../02_city/edition01/多时相运动场.csv" download>环道判读 ↓</a></div><p lang="en">Contains modified Copernicus Sentinel data 2026</p>'
  out.innerHTML=t;out.scrollTop=0
 }
 function details(item){

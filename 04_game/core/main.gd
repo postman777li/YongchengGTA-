@@ -717,6 +717,7 @@ func _controls()->Vector2:
 
 func _physics_process(dt:float):
 	if not live_ready or state!="play" or stopping:return
+	var test_begin:=Time.get_ticks_usec() if qa else 0
 	var controls:=_controls() if not qa_enabled else Vector2.ZERO
 	var sport:=Input.is_key_pressed(KEY_SHIFT) if not qa_enabled else false
 	var brake:=Input.is_key_pressed(KEY_SPACE) if not qa_enabled else false
@@ -752,9 +753,11 @@ func _physics_process(dt:float):
 	if pos_hint<=.0:
 		pos_hint=.31
 		_event_scan()
+	if qa:qa.cpu_physics_us+=Time.get_ticks_usec()-test_begin
 
 func _process(delta:float):
 	if stopping or not ui:return
+	var test_begin:=Time.get_ticks_usec() if qa else 0
 	var dt:=minf(.067,delta)
 	frame_ms=lerpf(frame_ms,delta*1000.,.08)
 	scene_age+=dt
@@ -797,5 +800,7 @@ func _process(delta:float):
 			if river_view:river_view.refresh(dt)
 		audio0.tick(dt,actor,light.dusk,state=="title",state!="play",nearest_sounds.x,nearest_sounds.y,nearest_sounds.z)
 	ui.tick(dt)
-	if qa:qa.tick(dt)
+	if qa:
+		qa.cpu_game_us+=Time.get_ticks_usec()-test_begin
+		qa.tick(dt)
 

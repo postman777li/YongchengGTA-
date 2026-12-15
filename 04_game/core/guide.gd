@@ -4,7 +4,7 @@ extends RefCounted
 const Terrain=preload("res://core/ground.gd")
 const Ride=preload("res://core/ride.gd")
 const Foot=preload("res://core/walk_route.gd")
-const ENTRIES=["arch_s","tower","market","moat","ri_yue","span","arena","avenue","square","xing","shore","east_gate"]
+const ENTRIES=["arch_s","tower","market","moat","ri_yue","span","arena","avenue","square","xing","shore","east_gate","cbd_column","river_fan"]
 var walking=Foot.new()
 var on_foot_path:=false
 var path_vehicle:=false
@@ -95,6 +95,9 @@ func road(p:Vector2)->String:
 	if p.distance_squared_to(Vector2(-353.,-1500.))<22500.:return "沱河桥"
 	if p.distance_squared_to(Vector2(3705.,1606.))<2704.:return "沱滨水岸"
 	if p.distance_squared_to(Vector2(4055.,108.))<7200.:return "人民广场"
+	if p.distance_squared_to(Vector2(5077.,-3204.))<18769.:return "商务中心区"
+	if p.distance_squared_to(Vector2(5259.,-2910.))<9801.:return "城市之星"
+	if p.distance_squared_to(Vector2(4245.,2512.))<12100.:return "沱滨南路 · 临水广场"
 	if p.distance_squared_to(Vector2(-2992.,-1140.))<4489.:return "崇法寺公园"
 	return best
 
@@ -153,6 +156,8 @@ func place_target(i:int,from:Vector2,for_vehicle:=true):
 		if from.distance_to(loc(points[7].p))<101.:
 			if i==0:key="home" if from.x>4265. else "west"
 			elif i==10:key="waterfront" if from.x>4265. else "swim"
+			elif i==12 and from.x>4265.:key="twinride"
+			elif i==13 and from.x>4265.:key="southride"
 	if key!="":trail(key)
 	else:plan(from,for_vehicle)
 	just_selected=true

@@ -28,7 +28,7 @@ def house_color(b,rng):
     if uid in survey.EDGE:sel=survey.EDGE[uid][1]
     if b['zone']=='E' and typ=='tower' and b['block']!='FAR':sel=homes.finish_colour(b)
     if uid in culture.FACADES:sel=culture.FACADES[uid][1]
-    return sel
+    return homes.river_survey.house(b) or sel
 RED_TILE=('91533e','a9543f','b16449','935744','a5573c','8e5f4b')
 TIN_ROOF=('397eae','5eadd0','82c2cf','618c97','74b7b5','5a93c7')
 def west_roof(b):
@@ -82,6 +82,9 @@ def closeto(w):
     return LineString([(-3108,-344),(-3069,-499),(-3040,-610),(-3016,-700),(-2974,-852),(-2946,-955)]).distance(w)<20
 def make(bake,b,road,flag,palette=True):
     if b['kind'] in ('arena','gov','gate_side'):return
+    if b['kind']=='business':
+        import cbd_scene
+        return cbd_scene.building(bake,b['id'])
     rng=random.Random(stable_seed(b['id']))
     g=b['g'];pos=g.centroid.coords[0];h=b['h'];floors=b['floors'];typ=b['kind']
     cols=house_color(b,rng);color=rgb(cols)
@@ -95,7 +98,7 @@ def make(bake,b,road,flag,palette=True):
     walls=cell[2];roof=cell[1];hard=cell[0]
     seed=rng.randrange(1,193)
     rowhome=b['id'][:8] in survey.ROW_FLOORS and tall
-    eastern=b['zone']=='E' and not far and (typ=='tower' or b['id'][:8] in culture.FACADES and typ=='flat')
+    eastern=b['zone']=='E' and not far and (typ=='tower' or (b['id'][:8] in culture.FACADES or b['id'][:8] in homes.river_survey.PLAIN) and typ=='flat')
     style=6 if rowhome else 7 if eastern and typ=='tower' else 8 if eastern else WALLSTYLE[typ]
     ground=-.32
     pitch=b['roof'] and area>=34 and not far
@@ -107,6 +110,8 @@ def make(bake,b,road,flag,palette=True):
     if b['id'][:8] in survey.BLUE_ROOF:roofcol='64b5cd'
     if b['id'][:8] in ('ac7c57c5','ba598f8d','f6def760','7994ea1c','9e34fbd5','f7669d9e'):roofcol='91533e'
     if pitch and b['zone']=='E' and typ!='hall':roofcol=culture.eastern_roof(b)
+    if b['id'][:8] in homes.river_survey.BLUE:roofcol='80a7bc'
+    if b['id'][:8] in homes.river_survey.BANK:roofcol='a6b2ae'
     roofcode=culture.tile_code(roofcol) if b['zone']=='E' else 1 if roofcol in RED_TILE else 2 if roofcol in TIN_ROOF else 0
     if not pitch or not roof_prism(roof,hard,g,h,min(2.,max(.70,math.sqrt(area)*.105)),roofcol,roofcode):
         roof.poly(g,h,roofcol,(4.,0.),6.0)

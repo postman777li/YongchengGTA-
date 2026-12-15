@@ -6,6 +6,7 @@ from mathutils import Vector
 from citymesh import *
 PALETTE=[
     '粉刷','拉丝铝','蓝灰镀膜','檐灯','长明','树皮','百叶','木作','棉布','绿灯','黄灯','红灯','车漆','红砂砖','尾灯','灯笼','便装','砌砖','混凝土','白瓷片','窗内','灯箱边','泉水']
+PALETTE.append('写字楼幕墙')
 SURF=['路面','石板','步道砖','草地','水泥','瓦面','砌块','河滩','栈桥','标线','路补','地砖']
 WALL=['老城','住区','高层','办公','大跨','公建','北口横窗','高层凸窗','板楼连窗','浅色端墙']
 PART=['配件','地表','外墙','字牌','水面','树冠','海报','玻璃']
@@ -205,6 +206,19 @@ class Surface(Graph):
             if k==20:
                 self.glow=self.mix(colours_linear('a9b8ce'),colours_linear('ffdb9c'),self.greater(self.detail,.42))
                 self.power=self.norm(self.scalar(self.clock(),self.mul(self.detail,.835),'SUBTRACT'),4.32,.0)
+        elif k==23:
+            self.rough=.199
+            self.spec=.518
+            self.metal=.325
+            self.set(self.bsdf,'Coat Weight',.231)
+            uv=self.create('SeparateXYZ')
+            self.set(uv,0,self.uv())
+            # Blender's V orientation is the inverse of the runtime texture.
+            pane=self.mul(self.greater(uv.outputs[1],.235),self.less(uv.outputs[1],.92))
+            opened=self.mul(self.greater(self.detail,.043),self.norm(self.scalar(self.clock(),self.mul(self.detail,.764),'SUBTRACT'),4.97,.0))
+            self.glow=self.mix(colours_linear('91b6d2'),colours_linear('ffcd97'),self.greater(self.detail,.46))
+            self.power=self.mul(self.mul(opened,pane),.507)
+            self.colour=self.tint(self.colour,self.add(.704,self.mul(pane,.297)))
         elif k==22:
             self.rough=.152
             self.spec=.584

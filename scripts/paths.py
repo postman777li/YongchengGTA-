@@ -24,7 +24,9 @@ BOOK=[
  dict(id='square',name='人民广场',area='新城',p=(4055,98),spawn=(4057,85),yaw=350,drive=(4063,-4),rad=80,desc='沿广场向北望东方大道，步行穿过树阵或在水边休息。'),
  dict(id='loop',name='文化路 · 永兴街',area='新城',p=(5709,-148),spawn=(5691,-137),yaw=273,drive=(5702,-149),rad=50,desc='从这里可以沿永兴街回到雪枫路，绕新城街区一周。'),
  dict(id='river',name='沱滨水岸',area='新城',p=BEACH,spawn=(3711.58,1580.62),yaw=192.69,drive=(3705,1532),rad=49,desc='沿木栈道走下浅滩，可以游泳再上岸。虚构体验区，不代表现实水域允许下水。'),
- dict(id='donggate',name='中山街 · 东城门',area='老城',p=DONG_GATE,spawn=(-2673.19,-892.85),yaw=293.6,drive=DONG_GATE,rad=39,desc='从东吊桥穿过券门，沿中山街去牌坊街北口。城楼参照公开照片估建。')]
+ dict(id='donggate',name='中山街 · 东城门',area='老城',p=DONG_GATE,spawn=(-2673.19,-892.85),yaw=293.6,drive=DONG_GATE,rad=39,desc='从东吊桥穿过券门，沿中山街去牌坊街北口。城楼参照公开照片估建。'),
+ dict(id='twins',name='商务中心区 · 双塔',area='新城',p=(5077.,-3203.8),spawn=(5057.55,-3193.60),yaw=310.,drive=(5100.,-3353.45),rad=73,desc='从湖畔沿台阶走上中轴广场，回头看一高一低两座玻璃塔。沿红道向东，可以隔水望见两座圆楼。'),
+ dict(id='southbank',name='沱滨南路 · 临水广场',area='新城',p=(4217.,2546.),spawn=(4199.,2555.),yaw=61.7,drive=(4182.47,2607.51),rad=55,desc='从中原路口沿扇形草阶去湖边。西侧树间直路还连着一座方广场。游泳体验在北岸的沱滨水岸。')]
 def angle(a,b):
     return math.atan2(b[0]-a[0],a[1]-b[1])
 def edgepos(g,s,offset=0):
@@ -131,6 +133,8 @@ def routes(w,verbose=False):
             ('loop',[*runs['loop'],car_lane],CAR,CAR),
             ('home',[CAR,(4914,131),(4321,-360),*runs['west'][1:]],None,None),
             ('waterfront',[CAR,(4914,131),*runs['swim']],None,None),
+            ('twinride',[CAR,(4914,131),'twins'],None,None),
+            ('southride',[CAR,(4914,131),'southbank'],None,None),
             ('tower',[bike_entry,*runs['tower']],BIKE,None)]:
         g,order=trip(stops)
         a=g.project(Point(origin)) if origin is not None and name!='loop' else 0.
@@ -142,7 +146,7 @@ def routes(w,verbose=False):
         if origin==BIKE:
             # Ease away from the northern kerb into the through lane.
             current=LineString([BIKE,*list(current.coords)[1:]])
-        if name in ('home','waterfront','loop'):
+        if name in ('home','waterfront','loop','twinride','southride'):
             # Start at the kerb. Merge over 26 m, keeping the same heading.
             current=LineString([CAR,edgeline(current,8,1.57),*list(substring(current,26,current.length).coords)])
         if name in ('east','loop'):

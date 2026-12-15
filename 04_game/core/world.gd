@@ -9,6 +9,8 @@ var directory := {}
 var material_list := []
 var models := {}
 var placed := {}
+var parking_groups := {}
+const PARKED = ["commuter","estate","wagon","mini"]
 var in_flight := {}
 var wanted := {}
 var texture_level := 1.
@@ -125,7 +127,22 @@ func _prepare(key: String) -> Array:
 				all_items[name_]=values
 			else:
 				all_items[name_]=content[1][name_]
-	return [all_batches,all_items]
+	# Group parked vehicles into smaller lots on the worker. The two distance
+	# models use exactly the same transforms, axle positions, and paint data.
+	var parking:=[]
+	for kind in PARKED:
+		if not all_items.has(kind):continue
+		var data:PackedFloat32Array=all_items[kind]
+		all_items.erase(kind)
+		var groups:={}
+		for i in range(0,data.size(),16):
+			var centre0:=Vector2i(floori(data[i+3]/64.),floori(data[i+11]/64.))
+			var buf:PackedFloat32Array=groups.get(centre0,PackedFloat32Array())
+			buf.append_array(data.slice(i,i+16))
+			groups[centre0]=buf
+		for centre0 in groups:
+			parking.append([kind,groups[centre0],Vector2(centre0)*64.+Vector2(32.,32.)])
+	return [all_batches,all_items,parking]
 
 func model(name_: String, parent: Node3D, at:=Vector3.ZERO) -> MeshInstance3D:
 	var node:=MeshInstance3D.new()
@@ -169,10 +186,27 @@ func _attach(key: String,payload: Array):
 		geometry.mesh=Pack.create_mesh(batches,material_list)
 		if lv==1 or lv==4:
 			geometry.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if lv==3 or lv==4:geometry.layers=4
 		chunk.add_child(geometry)
 	for k in payload[1]:
 		var shadows:bool = (high_shadow or not (k.begins_with("far_") or k=="aircon" or k=="balcony" or k=="blind")) and lv!=4
-		instance_set(chunk,k,payload[1][k],shadows)
+		var obj:=instance_set(chunk,k,payload[1][k],shadows)
+		if obj and (lv==3 or lv==4 or k in ["heatpump","aircon","blind","security","solar","windowsill","balcony","balcony_glazed3"]):
+			obj.layers=4
+	if not payload[2].is_empty():
+		var parking:=[]
+		for info in payload[2]:
+			var kind:String=info[0]
+			var low:String="parked_lod_"+kind
+			if not models.has(low):low=kind
+			var near:bool=centre.distance_to(info[2])<125.*texture_level
+			var node:=instance_set(chunk,kind if near else low,info[1],true)
+			if node:
+				# Detail is smaller than one pixel in nearly all distant
+				# planar reflections. The roadside body remains visible.
+				node.layers=4 if near else 1
+				parking.append([info[2],node,kind,low,near])
+		parking_groups[key]=parking
 	placed[key]=chunk
 	add_child(chunk)
 	loaded_cells+=1
@@ -214,6 +248,17 @@ func request(pos: Vector2,vel:=Vector2.ZERO,force:=false):
 		if not wanted.has(k):
 			placed[k].queue_free()
 			placed.erase(k)
+			parking_groups.erase(k)
+	# Separate switch distances prevent toggling while turning near a lot.
+	# Swap just the mesh reference. No extra buffer or transform re-upload.
+	for lot in parking_groups.values():
+		for row in lot:
+			var threshold:float=(144. if row[4] else 125.)*texture_level
+			var near:bool=pos.distance_squared_to(row[0])<threshold*threshold
+			if near==row[4]:continue
+			row[4]=near
+			row[1].multimesh.mesh=models[row[2] if near else row[3]]
+			row[1].layers=4 if near else 1
 	to_add.sort_custom(func(a,b):return a[0]>b[0])
 	_job_mutex.lock()
 	for entry in to_add:

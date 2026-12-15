@@ -14,6 +14,7 @@ def about(win,src,blender,*tags):
     road=json.loads((REVIEW/'覆盖/汇总.json').read_bytes())['road']
     files=data(blender)
     names={'menu':'界面、视角、地图、运动、拍照及两处上下岸','breakfast':'取餐送餐、计时活动及记录','profile':'5 次独立进程存档与恢复','visits':'街巷见闻','trip':'摩托去程、换车、环线、回程','pagoda':'牌坊街至崇法寺塔','coast':'东方大道至沱滨水岸','views':'同机位白天与傍晚','survey':'抽取的路口和楼体'}
+    names.update(twin='东方大道至商务中心区双塔及步行',south='东方大道至沱滨南路及步行',legacy='1.0.0 写入存档，新版继续')
     version=data(win+'_menu')['version']
     dst=REVIEW/'qa';base=dst/version;base.mkdir(exist_ok=True,parents=True)
     def keep(fn):
@@ -38,7 +39,7 @@ def about(win,src,blender,*tags):
     assert all(x['passed'] for x in runs) and len(runs)>=24
     keep(routes)
     walk=re.search(r'WALK (\d+) FAILED 0',log('walk')).group(1)
-    clearance=log('clearance').count(' bad 0 ')
+    clearance=log('clearance').count(' bad 0 ')//2
     assert clearance>=8 and 'errors 0' in log('lanes')
     assert str(int(road['轴线点数']))+' points' in log('roads')
     bms=[]
@@ -110,7 +111,8 @@ def about(win,src,blender,*tags):
 | 行程 | 距离 m | 用时 s | 最长静止 s | 等灯 s | 反馈次数 |
 |---|---:|---:|---:|---:|---:|""")
     titles={'east':'摩托去新城','loop':'轿车绕街区','home':'轿车返老城','tower':'去崇法寺塔','waterfront':'从东方大道去水岸'}
-    for tag in ['trip','pagoda','coast']:
+    titles.update(twinride='轿车去双塔',southride='轿车去沱滨南路')
+    for tag in [i for i in ['trip','pagoda','coast','twin','south'] if i in [x['step']for x in game]]:
         for part in data(win+'_'+tag)['roads']:
             assert part['completed']
             readme.append(f"| {titles[part['name']]} | {part['distance']:.1f} | {part['seconds']:.1f} | {part['idle']:.1f} | {part['signal_seconds']:.1f} | {part['contacts']} |")

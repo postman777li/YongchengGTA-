@@ -27,7 +27,7 @@ def refs():
     items={}
     doc=(REF/'实景与依据.md').read_text('utf-8-sig')
     for row in doc.splitlines():
-        if not re.match(r'^\|[WEL]\d\d\|',row):continue
+        if not re.match(r'^\|(?:[WEL]\d\d|S2)\|',row):continue
         cells=row[1:-1].split('|')
         code,title,notes,limit=cells[:4]
         links=re.findall(r'\[([^\]]*)\]\((https?://[^)]+)\)',title)
@@ -141,7 +141,7 @@ def paired(label,draft=False):
                 savepng(other,other,(1920,1080))
                 preview(other,'Blender',src.stem)
                 flags+=1
-        a['tags']=list(dict.fromkeys(re.findall('[WEL][0-9][0-9]',a['reference'])))
+        a['tags']=list(dict.fromkeys(re.findall('[WEL][0-9][0-9]|S2',a['reference'])))
     checks=table(REVIEW/'照片比对/W07.csv')
     data(dst/'对照.js','YC',dict(views=shots,references=refs0,gate=checks,info=dict(id=label,game=test['version'],device=test['gpu'],passes=flags)))
     shutil.copyfile(folder/'results.json',dst/'相机检查.json')

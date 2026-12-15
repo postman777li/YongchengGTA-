@@ -412,6 +412,11 @@ def run():
     if 'sports_centre' in globals():sports_centre(bake,w)
     if 'municipal' in globals():municipal(bake,w)
     if 'plaza' in globals():plaza(bake,w)
+    from cbd_plaza import square,stars
+    square(bake,w)
+    stars(bake,w)
+    from river_scene import gardens
+    gardens(bake,w)
     bake.finish()
 if __name__=='__main__':run()
 

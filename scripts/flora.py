@@ -150,7 +150,8 @@ def run():
     data=load(BAKE/'streets.json')
     buildings=STRtree([b['g'] for b in w['buildings']])
     from garden_layout import reservation
-    keep_clear=reservation()
+    import cbd_site
+    keep_clear=sh.union_all([reservation(),cbd_site.RESERVE])
     for a in [asphalt,bed,water,LIMIT,PARK,PLAZA]:sh.prepare(a)
     taken=defaultdict(list)
     rng=random.Random(2333)

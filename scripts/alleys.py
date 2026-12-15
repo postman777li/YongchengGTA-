@@ -386,7 +386,7 @@ class BackStreet:
                 self.test.occupy(slot,1.028)
                 self.totals['小品']+=1
     def dress(self,b):
-        if b['block']=='FAR' or b['kind'] in ('arena','gov','gate_side'):return
+        if b['block']=='FAR' or b['kind'] in ('arena','gov','gate_side','business'):return
         g=b['g'];key=b['id'];address=g.centroid.coords[0]
         if g.area<12.:return
         near=self.bake.cell(address,3);mid=self.bake.cell(address,2)

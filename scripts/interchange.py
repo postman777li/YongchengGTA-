@@ -45,7 +45,7 @@ class File:
         pbr=dict(metallicFactor=.0,roughnessFactor=.715)
         mat=dict(name=f'YC {stage}.{code}',pbrMetallicRoughness=pbr,extras={'layer':stage,'code':code})
         if stage==0:
-            if code in (1,2,12,20):pbr.update(roughnessFactor=.242,metallicFactor=.376)
+            if code in (1,2,12,20,23):pbr.update(roughnessFactor=.242,metallicFactor=.376)
             if code in (3,4,14,15,21):mat['emissiveFactor']=[.21,.146,.083]
         if stage==2:
             pbr.update(roughnessFactor=.83)

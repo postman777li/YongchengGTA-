@@ -200,7 +200,7 @@ class Gardens:
         self.edges_extra=[]
         for item in self.w['buildings']:
             block=item['block']
-            if block=='FAR' or item['kind'] in ('arena','gov','gate_side','hall','public'):continue
+            if block=='FAR' or item['kind'] in ('arena','gov','gate_side','hall','public','business'):continue
             old=block.startswith('W')
             if not (item['floors']>=3 and item['g'].area>184. or item['g'].area>440.):continue
             if old and item['g'].area<461.:continue

@@ -129,9 +129,10 @@ def build(w):
     tracks=[r['g'] for r in w['land'] if r['class'] in ('pitch','track')]
     # The developed waterfront, lakeside overlook and winding arena garden
     # have their own hand-made paths and benches. Keep the lake local.
-    others=sh.union_all([box(3528.,1434.,3866.,1700.),PLAZA.buffer(11.),
+    import cbd_site,river_survey
+    others=sh.union_all([cbd_site.RESERVE,river_survey.RESERVE,box(3528.,1434.,3866.,1700.),PLAZA.buffer(11.),
         Point(STADIUM).buffer(132.),Point(2413.7,-1114.6).buffer(183.),*tracks])
-    totals=Counter(); entries=[]; mask=tracks.copy()
+    totals=Counter(); entries=[]; mask=tracks.copy()+[river_survey.RESERVE]
     for r in w['land']:
         if r['class']!='park' or r['name']=='人民广场':continue
         g=clean(r['g']).intersection(LIMIT)

@@ -20,6 +20,10 @@ class Collect:
 def independent(w):
     from landmarks import pagoda,old_park,entrance,wall_gate
     from eastern import sports_centre,municipal,plaza
+    import cbd_scene,cbd_plaza,river_scene
+    def business(b):
+        cbd_scene.group(b,['west','east','court'])
+        cbd_plaza.square(b,w)
     items=[
         ('W01','崇法寺塔',TOWER,lambda b:pagoda(b),37.),
         ('W02','牌坊街南口',SOUTH_GATE,lambda b:entrance(b,SOUTH_GATE,twod((-3039.88,-610.07),(-3068.79,-499.32))),14.),
@@ -27,6 +31,10 @@ def independent(w):
         ('E01','永城体育馆',STADIUM,lambda b:sports_centre(b,w),138.),
         ('E02','市府楼',GOV.centroid.coords[0],lambda b:municipal(b,w),124.),
         ('E03','人民广场',(4054.5,113.3),lambda b:plaza(b,w),300.),
+        ('E04','商务中心区双塔与湖畔广场',(5126.,-3209.),business,482.),
+        ('E05','城市之星双圆楼与弧形楼',(5221.,-2895.),lambda b:(cbd_scene.group(b,['round_s','round_n','arc']),cbd_plaza.stars(b,w)),124.),
+        ('E06','沱滨南路临水广场',(4199.,2420.),lambda b:river_scene.gardens(b,w),596.),
+        ('E07','沱滨南路双运动场',(3587.,2387.),lambda b:river_scene.sports(b,w),216.),
         ('W04','崇法寺公园',TOWER,lambda b:old_park(b,w),130.),
         ('W05','中山街东城门',DONG_GATE,lambda b:wall_gate(b,w),61.)]
     result=[]

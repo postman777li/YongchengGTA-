@@ -6,6 +6,7 @@ from plan import *
 from paths import BOOK,route,routes,getroads
 from collections import Counter,defaultdict
 import csv,zlib,math,sys
+from season_review import NOTES
 ED=CITY/'edition01'
 OUT=REVIEW/'覆盖'
 ZONE={'E':'新城','L':'联络路','W':'老城'}
@@ -81,7 +82,7 @@ KIND={'primary':'干道','secondary':'次干道','trunk':'干线','motorway':'�
 STATUS={'landmark':'地标与样板街','group':'分组修订','house':'一般体量','transport':'道路与分隔带','water':'水面与岸线','garden':'绿地与场地','check':'空地待核'}
 LANDCATS={'park':'公园','pitch':'运动场','track':'跑道','farmland':'农地','garden':'花园','residential':'住区','commercial':'商业','retail':'商业',
           'hospital':'医院','industrial':'工业','construction':'建设中','school':'学校','kindergarten':'幼儿园','greenfield':'未建地','meadow':'草地','pedestrian':'步行','plaza':'广场'}
-ROUTES={'east':'老城至新城','west':'新城至老城','home':'汽车回牌坊街','loop':'东方大道环线','tower':'崇法寺塔','sports':'体育馆到东方大道','swim':'东方大道至水岸','waterfront':'停车点去水岸'}
+ROUTES={'east':'老城至新城','west':'新城至老城','home':'汽车回牌坊街','loop':'东方大道环线','tower':'崇法寺塔','sports':'体育馆到东方大道','swim':'东方大道至水岸','waterfront':'停车点去水岸','twinride':'停车点去双塔','southride':'停车点去沱滨南路'}
 def csvfile(dst,h,rows):
     dst.parent.mkdir(parents=True,exist_ok=True)
     with dst.open('w',encoding='utf-8-sig',newline='') as f:
@@ -220,7 +221,7 @@ def ledger(w,brief):
         return blocks[index.nearest(Point(p))]['id']
     for poi in BOOK:
         landmarks[home(poi['p'])].append(poi['name'])
-    for name,pt0 in [('牌坊街北口',(-2949.64,-941.4)),('月季花廊',FLOWER),('东方大道圆台',BREEZE)]:
+    for name,pt0 in [('牌坊街北口',(-2949.64,-941.4)),('月季花廊',FLOWER),('东方大道圆台',BREEZE),('城市之星',(5262.,-2937.)),('麦穗方广场',(4049.8,2427.7)),('沱滨南路双运动场',(3587.,2387.))]:
         landmarks[home(pt0)].append(name)
     for b in w['buildings']:sectors[b['block']].append(b)
     roads=w['roads'];rtree=STRtree([q['g'] for q in roads])
@@ -246,7 +247,8 @@ def ledger(w,brief):
         front_counts=Counter(a['road'] for a in entries)
         count=len(entries)
         front_width=fsum(a['w'] for a in entries)
-        seen=sum(1 for o in h if o['guess'].startswith(('W12','E07','E08','独立模型')))
+        seen=sum(1 for o in h if o['guess'].startswith(('W12','E07','E08','E18','E19','S2 ','独立模型')))
+        satellite=sum(1 for o in h if o['guess'].startswith('S2 '))
         adjusted=sum(o['floors']!=o['before_f'] for o in h)
         field=landmarks[code]
         kind='house'
@@ -262,6 +264,11 @@ def ledger(w,brief):
             kind={'空地':'check','道路':'transport','绿地':'garden','水面':'water'}[k]
             issue={'空地':'无采用轮廓，待取新资料区分施工、漏楼和空地','道路':'道路占比最高，路缘与附属设施待核','绿地':'绿地占比最高，园路与小品位置待核','水面':'水域占比最高，岸型和可达性待核'}[k]
             if first>=min(7500.,max(650.,g.area*.2)) and kind!='check':issue+='。另有较大未分类地面'
+        if satellite:issue+=f'。其中 {satellite} 条按多期卫星亮面估绘，栋数、位置与高度待核'
+        if code in NOTES:issue+='。'+NOTES[code]
+        if code=='E356':issue+='。旧园界西南局部按重复浅色屋面留出估绘楼群，北侧绿带保留'
+        if code=='E108':issue+='。R1856 穿过疑似环形场地，保留道路，球场形状暂缺'
+        if code=='E084':issue+='。球场周边有楼体侵入疑似外圈，保留楼体，未扩成跑道'
         if not h and kind not in ('transport','water','garden','check'):issue+='。本块无普通楼体轮廓'
         if kind=='check' or (not h and first>350.) or count or seen:gaps.append([code,ZONE[b['zone']],STATUS[kind],b['count'],count,qround(g.area),first,issue,'、'.join(field),'、'.join(raw)])
         ids[kind]+=1
@@ -331,6 +338,12 @@ def write_summary(b):
     for k,v in b['empty'].items():msg+=f'| {STATUS[k]} | {v} |\n'
     msg+=f"""
 “道路”包含两侧铺面。“水面”扣除路床。“绿地”含园地、农地和广场，先去路和水。“空地待核”按剩余面占比判定，不代表现实空置。[优先补查](优先补查.csv)另列大块未分类地面和局部资料明显不足的重点街面。{b['excluded']} 条筛除记录及原因见[裁剪排除](../../02_city/edition01/裁剪排除.csv)。
+
+## 五个日期的补查
+
+逐街区的[地表对照](../../02_city/edition01/多时相地表抽查.csv)覆盖 2026 年 5、6、8、10、11 月的五次观测。初版 13 处未分类地面另有[空地判读](空地季相.csv)。北缘 E002 在后续估绘时加入了 6 个浅顶体块，南缘 E396 在 8 月呈连片植被，保留地面。剩余未分类地面继续列在补查表。
+
+[补绘明细](../../02_city/edition01/季相楼群补绘.csv)记录 431 个屋面候选。采用 264 条，其中 253 条在街区内，11 条为背景。175 条有可辨的冬季暗边辅助估高。亮面或阴影在十米像元里会混入道路、邻房和树冠，因此只作为估模线索。[运动场比对](../../02_city/edition01/多时相运动场.csv)的 24 处疑似环道采用 22 处，其中包括对旧球场的扩围。保留 E108 支路和 E084 周边楼体，未强行补齐这两处。上述判断均未计作实测。Contains modified Copernicus Sentinel data 2026.
 
 ## 路面与玩法
 
@@ -436,6 +449,7 @@ def print_plate(w,doc):
     for x,z,label in [(-4280,-1610,'老  城'),(5525,-2720,'新  城'),(-12,-736,'联  络  路')]:
         a.label((x,z),label,ink,43,4,'#f8f4e5',True)
     labels={'arch':(-310,153),'tower':(-367,-163),'donggate':(389,-94),'arena':(-260,-245),'square':(-319,191),'avenue':(220,-130),'loop':(195,71),'river':(-397,133),'lake':(-214,182),'bridge':(-270,-170)}
+    labels.update(twins=(281,-184),southbank=(307,139))
     for p in doc['places']:
         if p['id'] not in labels:continue
         x,z=a.p(p['p']);dx,dz=labels[p['id']];u=x+dx;v=z+dz

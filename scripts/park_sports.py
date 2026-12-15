@@ -71,7 +71,7 @@ def inner_oval(w):
     oval=footprint.buffer(-27.61).buffer(27.6,quad_segs=20)
     return pos,d,oval
 def track(bake,w):
-    outlines=sorted([g for g in w['land'] if g['class']=='track'],key=lambda g:-g['g'].area)
+    outlines=sorted([g for g in w['land'] if g['class']=='track' and not g['id'].startswith('s2oval-')],key=lambda g:-g['g'].area)
     if len(outlines)!=2 or not outlines[0]['id'].startswith(TRACK_OUT):return
     outer=outlines[0]['g'];pos,d,core=inner_oval(w)
     # The original track has short straight kinks and a turnout at the finish.
@@ -101,8 +101,14 @@ def choices(bake,w):
     hulls=STRtree([b['g'] for b in w['buildings']])
     totals=Counter()
     track(bake,w)
+    from river_scene import sports
+    sports(bake,w)
+    import season_fields
+    integrated=season_fields.render(bake,w)
     for item in w['land']:
         if item['class']!='pitch':continue
+        if item['id'][:8] in integrated:continue
+        if item['id'].startswith('e3512826'):continue
         polygon=item['g']
         if polygon.distance(Point(STADIUM))<240:continue
         if not LIMIT.covers(polygon.centroid):continue
@@ -138,6 +144,9 @@ def choices(bake,w):
         color='538b61' if is_mid or is_big else '527d65'
         g.base[1].poly(usable,-.05,color,(3. if is_big or is_mid else 9.,.0),4.)
         code=item['id'][:8]
+        if code=='s2court-':
+            adjustment='多时相西侧红绿铺装估绘的临时布局。'
+            g.base[1].poly(usable,-.042,'a45444',(9.,0.),3.5)
         if is_big or is_mid:
             size=football(g,width,length,is_mid)
             application='足球场' if is_big else '小足球场'

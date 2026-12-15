@@ -6,6 +6,7 @@ from mesh import *
 from mesh import unit as unit_vector
 import math
 import east_survey as culture
+import river_survey
 from shapely.geometry import Point,Polygon,LineString
 from geo import parts
 STONE=(0.,0.);METAL=(1.,0.);GLASS=(2.,0.)
@@ -160,6 +161,8 @@ ESTATE=(
     ('b8bab7','dedfde','5a6671','e5e8e9'),
     ('cfbda9','ebe5d9','9e7e6b','e3dacf'))
 def palette(b):
+    special=river_survey.palette(b['id'][:8])
+    if special:return special[0],12+special[1]
     idx=stable_seed('YC11'+b['block'])%len(ESTATE)
     return ESTATE[idx],idx
 def finish_colour(b):
@@ -220,6 +223,7 @@ def shoulder(hard,med,b,mid,n,l):
 
 
 def has_hips(b):
+    if b['guess'].startswith('E18'):return False
     if b['zone']!='E' or b['kind']!='tower' or b['block']=='FAR' or b['id'][:8] in culture.FACADES:return False
     if not 9<=b['floors']<=21 or b['g'].area<324:return False
     g=b['g'];r=g.minimum_rotated_rectangle

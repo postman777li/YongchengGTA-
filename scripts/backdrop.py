@@ -4,6 +4,7 @@ Rendering uses only beyond the near archive reach. No physics in this layer.
 """
 from buildings import *
 def run():
+    import cbd_site
     archive=Archive(BAKE/'backdrop.yc')
     w=worlddata()
     tiles=defaultdict(Cell)
@@ -18,6 +19,7 @@ def run():
         d=twod(u,v)
         rnd=random.Random(stable_seed(b['id']))
         co=house_color(b,rnd) if b['kind'] in PALETTES else 'c6c5b9'
+        if b['kind']=='business' and b['h']>=52:co='405364'
         co=tint(co,.808 if b['kind']!='tower' else .73)
         roof=co
         if b['roof']:
@@ -26,7 +28,7 @@ def run():
         c=tiles[f'{int(p[0]//1100)},{int(p[1]//1100)}']
         m=c[0]
         if h>18.5 or b['g'].area>690.:
-            shell=b['g'].simplify(.83,preserve_topology=True)
+            shell=(cbd_site.silhouette(b['id']) if b['kind']=='business' else b['g']).simplify(.83,preserve_topology=True)
             if shell.is_empty or shell.geom_type!='Polygon':continue
             shell=sh.orient_polygons(sh.affinity.scale(shell,.966,.966,origin='centroid'))
             seed=rnd.randrange(1,166)
