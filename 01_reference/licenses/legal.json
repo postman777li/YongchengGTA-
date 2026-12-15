@@ -1,0 +1,14 @@
+{
+  "CC-BY-4.0.txt": [
+    "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+    "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+  ],
+  "CC0-1.0.txt": [
+    "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+    "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+  ],
+  "ODbL-1.0.txt": [
+    "https://opendatacommons.org/licenses/odbl/odbl-10.txt",
+    "607680718977f6f6c9607972afd98f208573f19251315ed1362a8589b51beaf5"
+  ]
+}

@@ -1,0 +1,286 @@
+class_name CityRide
+extends RefCounted
+
+# Metres, seconds and radians. Heading is clockwise from north. The artwork
+# faces local +Z so its heading is pi - yaw, with positive local X to the left.
+var ground
+var car:=false
+var p:=Vector2.ZERO
+var spawn:=Vector2.ZERO
+var start_yaw:=0.
+var yaw:=0.
+var velocity:=0.
+var vertical:=0.
+var y_speed:=0.
+var angle:=0.
+var wheel_spin:=0.
+var lean:=0.
+var pitch:=0.
+var dynamics:=0.
+var steer:=0.
+var wheelbase:=1.407
+var braking:=false
+var brake_intensity:=0.
+var crashed:=false
+var contact:=0.
+var gas:=0.
+var idle:=0.
+var reverse_wait:=0.
+var cruise:=false
+var distance:=0.
+var safe_pos:=Vector2.ZERO
+var safe_yaw:=0.
+var last_road:=Vector2.ZERO
+var root:Node3D
+var pivot:Node3D
+var body:MeshInstance3D
+var wheels:Array[MeshInstance3D]=[]
+var beams:Array[SpotLight3D]=[]
+var rear:OmniLight3D
+var repair_count:=0
+var suspension:=0.
+var active:=false
+var locked_direction:=0.
+var scrape_cooldown:=0.
+
+static func bearing(a:float)->Vector2:
+	return Vector2(sin(a),-cos(a))
+
+static func side(a:float)->Vector2:
+	return Vector2(cos(a),sin(a))
+
+static func heading(v:Vector2)->float:
+	return atan2(v.x,-v.y)
+
+func setup(g,as_car:bool,data:Array):
+	ground=g
+	car=as_car
+	wheelbase=2.73 if car else 1.407
+	spawn=Vector2(data[0],data[1])
+	start_yaw=deg_to_rad(data[2])
+	place(spawn,start_yaw)
+	safe_pos=spawn
+	safe_yaw=yaw
+
+func place(point:Vector2,direction:float):
+	p=point
+	yaw=direction
+	vertical=ground.height(p)
+	angle=0.
+	velocity=0.
+	steer=0.
+	lean=0.
+	pitch=0.
+	y_speed=0.
+	dynamics=0.
+	suspension=0.
+	braking=false
+	brake_intensity=0.
+	gas=0.
+	crashed=false
+	idle=0.
+	reverse_wait=0.
+	cruise=false
+	locked_direction=0.
+	last_road=p
+
+func attach(stream,parent:Node3D):
+	root=Node3D.new()
+	root.name="Sedan" if car else "Motorcycle"
+	parent.add_child(root)
+	pivot=Node3D.new()
+	root.add_child(pivot)
+	body=stream.model("sedan" if car else "roadster",pivot)
+	if car:body.set_instance_shader_parameter("lacquer",Color("356779"))
+	if car:
+		for z in [-1.365,1.365]:
+			for x in [-.806,.806]:
+				wheels.append(stream.model("sedan_wheel",pivot,Vector3(x,.335,z)))
+	else:
+		wheels.append(stream.model("moto_front",pivot,Vector3(0.,.307,.703)))
+		wheels.append(stream.model("moto_rear",pivot,Vector3(0.,.313,-.704)))
+	for x in ([-.54,.54] if car else [.0]):
+		var beam:=SpotLight3D.new()
+		pivot.add_child(beam)
+		beam.position=Vector3(x,.714 if car else .875,2.395 if car else .66)
+		beam.rotation=Vector3(-.094,PI,0)
+		beam.light_color=Color("ffedc7")
+		beam.spot_range=42. if car else 31.
+		beam.spot_angle=26. if car else 30.
+		beam.spot_attenuation=1.42
+		beam.spot_angle_attenuation=1.73
+		beam.shadow_enabled=false
+		beam.visible=false
+		beams.append(beam)
+	rear=OmniLight3D.new()
+	pivot.add_child(rear)
+	rear.position=Vector3(0.,.54 if car else .8,-2.52 if car else -1.05)
+	rear.light_color=Color("ff3013")
+	rear.omni_range=3.2 if car else 1.9
+	rear.visible=false
+	pose(0.)
+
+func forward()->Vector2:
+	return bearing(yaw)
+
+func fwd_speed()->Vector2:
+	return forward()*velocity
+
+func speed_limit()->float:
+	var t:int=ground.terrain_code(p)
+	if t in [1,8]:return 36. if car else 30.5
+	if t in [5,7]:return 5. if car else 6.
+	return 10.8 if car else 12.4
+
+func exit_point()->Vector2:
+	var d:=forward()
+	var s:=side(yaw)
+	for offset in ([1.47,1.94,2.63] if car else [1.00,1.4,1.94]):
+		for sign_ in [-1.,1.]:
+			for z in ([.35,-.83,.87] if car else [.0,-.48]):
+				var q:Vector2=p+s*sign_*offset+d*z
+				if not ground.clear(q,.415) or ground.terrain_code(q)==3 or absf(ground.height(q)-vertical)>.64:continue
+				if not ground.clear(p.lerp(q,.66),.25):continue
+				return q
+	for z in [-1.,1.]:
+		var q:Vector2=p+d*z*(2.92 if car else 1.59)
+		if ground.clear(q,.37) and ground.terrain_code(q)!=3 and absf(ground.height(q)-vertical)<.64:return q
+	return Vector2.INF
+
+func near_dist(at:Vector2)->float:
+	var delta:=at-p
+	var ax:=1.32 if car else .56
+	return (delta-forward()*clampf(delta.dot(forward()),-ax,ax)).length()
+
+func move(dt:float,throttle:float,turn:float,brake:bool,sport:bool):
+	active=true
+	contact=maxf(0.,contact-dt)
+	scrape_cooldown=maxf(0.,scrape_cooldown-dt)
+	crashed=false
+	ground.boundary=false
+	var before:=velocity
+	var v:=absf(velocity)
+	var limit:=speed_limit()
+	var max_speed:float=minf(limit,(35.5 if car else 30.5) if sport else (27.5 if car else 25.4))
+	var intended:=throttle
+	if cruise and throttle>=-.1 and not brake:
+		intended=maxf(throttle,clampf((19.15-v)*.4,.0,1.))
+	elif brake or throttle<-.1:cruise=false
+	braking=brake or (velocity*intended<-.11)
+	var traction:float=(6.9 if car else 8.75) if sport else (5.32 if car else 6.55)
+	if brake:
+		velocity=move_toward(velocity,0.,dt*(13.8 if car else 12.4))
+		reverse_wait=.15
+	elif intended*velocity<-.11:
+		velocity=move_toward(velocity,0.,dt*10.6)
+		reverse_wait=.19 if velocity>=-.01 and intended<0. else 0.
+	elif intended<-.1:
+		reverse_wait=maxf(0.,reverse_wait-dt)
+		if reverse_wait<=0.:velocity=maxf(-6.2 if car else -4.31,velocity+intended*dt*3.98)
+	elif intended>.01:
+		reverse_wait=0.
+		if velocity<max_speed:
+			velocity=minf(velocity+traction*dt*intended*(1.-.52*pow(v/37.,1.5)),max_speed)
+	else:
+		reverse_wait=0.
+		velocity=move_toward(velocity,0.,dt*(.92+.0037*v*v if car else 1.19+.0036*v*v))
+	if v>max_speed+.02 and velocity>0.:
+		velocity=move_toward(velocity,max_speed,dt*(10.6 if limit<14. else 3.1))
+	var accel:=clampf((velocity-before)/dt,-14.,9.)
+	gas=move_toward(gas,absf(throttle) if not braking else .0,dt*3.05)
+	# Reduced lock at speed prevents instant spins and keeps curves controllable
+	# with a digital keyboard. The low-speed limit comes from the wheelbase.
+	var max_curvature:float=clampf((8.0 if car else 8.45)/(v*v+5.),.008,.279 if car else .587)
+	var full_lock:=atan(wheelbase*max_curvature)
+	var response:=3.35 if car else 3.88
+	if absf(turn)<.02 or signf(turn)!=signf(steer):response*=1.83
+	steer=move_toward(steer,turn,response*dt*(1.18 if v<5. else .95))
+	angle=steer*full_lock
+	var curvature:=tan(angle)/wheelbase
+	var dy:=curvature*velocity*dt
+	var travel:=velocity*dt
+	var iters:=ceili(maxf(absf(travel)+absf(dy)*(2.32 if car else 1.03),.01)/(.32 if car else .213))
+	var covered:=0.
+	if absf(travel)>.000001:
+		for k in iters:
+			var a:=yaw+dy/iters
+			var h:=bearing(a)
+			var q:=p+bearing((yaw+a)*.5)*travel/iters
+			if not ground.vehicle_clear(q,h,car):
+				# Preserve tangential motion against walls. Head-on contact stops
+				# at the last valid pose and permits immediately reversing away.
+				var n:Vector2=ground.hit
+				var displacement:=q-p
+				var sliding:=displacement.slide(n)
+				var glide:=p+sliding+n*.012
+				if sliding.length_squared()>displacement.length_squared()*.68 and ground.vehicle_clear(glide,forward(),car):
+					p=glide
+					covered+=sliding.length()
+					velocity*=.959
+					yaw=lerp_angle(yaw,heading(sliding*signf(velocity)),.19)
+					contact=.26
+				else:
+					crashed=v>1.3 and scrape_cooldown<=0.
+					if crashed:scrape_cooldown=.68
+					contact=.45
+					velocity=0.
+					braking=true
+					cruise=false
+					reverse_wait=0.
+					break
+			else:
+				yaw=wrapf(a,-PI,PI)
+				p=q
+				covered+=absf(travel)/iters
+	wheel_spin=wrapf(wheel_spin+covered*signf(before+velocity)/(.335 if car else .31),-PI,PI)
+	distance+=covered
+	idle=idle+dt if absf(velocity)<.1 else 0.
+	var slope:=forward()*wheelbase*.5
+	var low:float=ground.height(p-slope)
+	var high:float=ground.height(p+slope)
+	var centre:float=ground.height(p)
+	var middle:=lerpf(centre,(low+high)*.5,.64)
+	vertical=lerpf(vertical,middle,1.-exp(-dt*29.))
+	pitch=lerpf(pitch,clampf(atan2(low-high,wheelbase),-.105,.105),1.-exp(-dt*13.))
+	dynamics=lerpf(dynamics,-clampf(accel*.0026,-.037,.025),1.-exp(-dt*10.1))
+	var bank:=clampf(atan(curvature*v*v/9.81),-.658,.658)
+	lean=lerpf(lean,(-.058 if car else .83)*bank,1.-exp(-dt*(7.21 if car else 6.6)))
+	brake_intensity=move_toward(brake_intensity,1. if braking else 0.,dt*12.)
+	if ground.terrain_code(p) in [1,8] and p.distance_squared_to(last_road)>144. and contact<=0.:
+		safe_pos=last_road
+		safe_yaw=yaw
+		last_road=p
+
+func park():
+	active=false
+	velocity=0.
+	lean=0.
+	steer=0.
+	gas=0.
+	cruise=false
+	angle=0.
+	dynamics=0.
+	braking=false
+	brake_intensity=.0
+
+func reset():
+	if ground.vehicle_clear(safe_pos,bearing(safe_yaw),car):place(safe_pos,safe_yaw)
+	else:place(spawn,start_yaw)
+	repair_count+=1
+
+func pose(dusk:float):
+	if not root:return
+	root.position=Vector3(p.x,vertical+.01,p.y)
+	root.rotation.y=PI-yaw
+	pivot.rotation=Vector3(pitch+dynamics,.0,lean)
+	body.set_instance_shader_parameter("brake",brake_intensity)
+	for i in wheels.size():
+		var wh=wheels[i]
+		var front:bool=i>=2 if car else i==0
+		wh.basis=Basis(Vector3.UP,-angle if front else 0.)*Basis(Vector3.RIGHT,wheel_spin)
+	for b in beams:
+		b.visible=dusk>.36 and active
+		b.light_energy=lerpf(.0,4.3,smoothstep(.36,.91,dusk))
+	rear.visible=dusk>.41 and active and brake_intensity>.08
+	rear.light_energy=dusk*brake_intensity*1.04
+

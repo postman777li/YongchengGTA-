@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>永城 · 老城与新城 ｜ 漫游手册</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px;color-scheme:light}body{margin:0;background:#f5f2e8;color:#153437;font:16px/1.8 "Microsoft YaHei","PingFang SC",sans-serif}
+:root{--paper:#f5f2e8;--ink:#133436;--orange:#b3381c;--grey:#546360;--line:#b9c4b8}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.29em}a:hover{color:var(--orange)}button{font:inherit;color:inherit;background:none;cursor:pointer}button,a{touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid #ec9736;outline-offset:4px}
+h1,h2,h3,h4{font-family:"STSong","SimSun",serif;line-height:1.28;margin:0}h1{font-family:KaiTi,"STKaiti","STSong","SimSun",serif;font-size:clamp(57px,10vw,150px);font-weight:500;line-height:1.15;letter-spacing:.07em}
+h2{font-size:clamp(30px,4vw,48px);letter-spacing:.04em}h3{font-size:clamp(24px,3vw,35px)}h4{font-size:24px}p{margin:.75em 0}small,.fine{font-size:14px;color:var(--grey)}img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.wrap{width:min(1224px,90%);margin:auto}
+nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--paper);box-shadow:0 1px 0 #ffffff30}nav>div{display:flex;align-items:center;gap:clamp(10px,2.3vw,36px);min-height:58px;white-space:nowrap;overflow-x:auto}nav a{text-decoration:none;font-size:14px}nav a:hover,footer a:hover{color:#ffcb8c}nav b{margin-right:auto;font:700 19px SimSun,serif;letter-spacing:2px}nav span{padding:3px 4px 3px 6px;background:#b43720;color:white;border-radius:2px;margin-right:8px}
+header{background:#243835;color:var(--paper);position:relative;isolation:isolate}header img,.shade{inset:0;position:absolute;height:100%;width:100%;z-index:-2}header img{object-position:center 44%}.shade{z-index:-1;background:linear-gradient(77deg,#051b1df2 0%,#081e21aa 28%,#06191d11 62%),linear-gradient(#09171918 50%,#091719a0 100%)}header section{min-height:min(72vh,770px);padding:clamp(41px,7vw,103px) 0 35px;display:flex;flex-direction:column;align-items:start;justify-content:space-between}header h2{font-size:clamp(27px,3vw,46px);letter-spacing:.18em}header p{margin-top:24px;letter-spacing:.05em;font-size:clamp(14px,1.2vw,19px)}.kicker{display:block;letter-spacing:.15em;font-size:13px;color:var(--orange);font-weight:600;margin-bottom:13px}header .kicker{font-family:Georgia,serif;color:#ffda97;margin:0 0 17px}header .row{margin-top:46px;width:100%;display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}.mode{background:#0d222982;border:1px solid #fffc;color:white;font-size:15px;padding:8px 14px;border-radius:2px}.mode:hover{background:var(--ink)}.cta{display:inline-block;color:white;text-decoration:none;background:#c94224;padding:11px 23px;border-radius:3px;font-weight:600}.cta:hover{color:white;background:#ab341c}
+.start{background:#e6e5d6}.start .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:29px 0}.start article{display:flex;gap:17px;align-items:center;padding:0 4.4%;border-right:1px solid var(--line)}.start article:first-child{padding-left:0}.start article:last-child{border:0;padding-right:0}.start i{font:italic 42px Georgia,serif;color:#a24932}.start b{display:block}.start small{display:block}
+main section{margin-top:82px;padding-bottom:32px}.head{display:flex;align-items:end;justify-content:space-between;gap:28px;margin-bottom:34px}.head .fine{max-width:490px;margin:0}.stops{display:flex;gap:12px;flex-wrap:wrap;padding:0 0 17px}.stops button,.switches button{border:none;border-bottom:2px solid transparent;font-size:16px;padding:9px 15px}.stops button[aria-pressed=true],.switches button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-radius:2px}.stops button:hover,.switches button:hover{border-color:var(--orange)}
+.step{display:grid;grid-template-columns:minmax(0,1.74fr) minmax(280px,1fr);background:#fffcf4;min-height:300px}.step[hidden]{display:none}.step div{padding:clamp(22px,3vw,48px);align-self:center}.step a{display:flex;align-items:center;background:#0d2728}.step p{margin:19px 0 0}.step h3{font-size:clamp(25px,2.25vw,32px)}.step img,.album img,.glance img{cursor:zoom-in}.step small{color:var(--orange);display:block;margin-bottom:12px;letter-spacing:.12em}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px}.glance a{display:block}.glance h4{margin-top:22px}.glance p{color:#33494a;font-size:15px}kbd,code{font-family:Consolas,"Microsoft YaHei",sans-serif}kbd{border:1px solid #a6b4ad;border-bottom:2px solid #8ea49c;white-space:nowrap;border-radius:4px;background:#fcfbf4;display:inline-block;line-height:1.6;font-size:.92em;min-width:1.85em;font-weight:600;padding:0 .45em;margin:0 2px;color:#163b3d;text-align:center}
+.controls{border-block:1px solid var(--line);padding:48px 0 30px}.controls h3{margin-bottom:14px;font-size:24px}.switches{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 18px}.keys{display:grid;gap:0 5%;grid-template-columns:repeat(2,minmax(0,1fr))}.keys[hidden]{display:none}.key{border-top:1px solid #15343721;padding:13px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}.key b{font-weight:500}.key div{flex-shrink:0}
+.album{display:grid;grid-template-columns:1fr 1fr;gap:32px 25px}.album figure{margin:0}.album figcaption{color:var(--grey);margin-top:7px;font-size:14px}.album figcaption b{font:italic 18px Georgia;color:var(--orange);margin-right:12px}
+.manual{display:grid;grid-template-columns:1fr 1.24fr;gap:8%;border-top:1px solid var(--line);padding-top:56px}.manual code{display:block;padding:13px 14px;background:#e6e6da;overflow-wrap:anywhere;font-size:16px;user-select:all}.copy{font-size:14px;padding:6px 13px;border:1px solid #47716a;border-radius:3px;margin-top:10px}details{border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:600;padding:15px 0}details p{font-size:15px;color:#324d4b;margin:0 0 22px}
+footer{background:#102e31;color:#fcf6e7;padding:42px 0;margin-top:52px}footer p{font-size:14px;color:#d5e1d6;max-width:900px}footer .wrap>div{display:flex;flex-wrap:wrap;gap:20px;align-items:center}footer b{margin-right:auto}footer a{font-size:14px}
+dialog{padding:0;border:0;max-height:98vh;max-width:98vw;color:white;background:#0b1c1c}dialog::backdrop{background:#031114ee}dialog img{width:auto;max-width:96vw;max-height:86vh;object-fit:contain}dialog div{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px}dialog button{border:1px solid #ffffff88;margin-left:auto;padding:3px 17px}
+@media(max-width:810px){nav b{font-size:16px}nav a{font-size:13px}html{scroll-padding-top:68px}.start .wrap,.step,.manual,.keys,.glance{grid-template-columns:1fr}.manual{gap:22px}.glance{gap:15px}.glance h4{margin-top:10px}header section{min-height:410px}header img{object-position:55% center}.shade{background:linear-gradient(65deg,#08191cea,#07171510)}.start .wrap{padding:17px 0}.start article{padding:11px 0;border-right:none}.start i{font-size:32px}.start small{font-size:13px}main section{margin-top:48px;padding-bottom:15px}.head{display:block;margin-bottom:22px}.head .fine{margin-top:15px}.stops,.switches{gap:6px}.stops button,.switches button{padding:7px 9px;font-size:14px}.controls{padding-top:32px}.album{gap:19px 12px}}@media(max-width:490px){nav>div{gap:17px}nav b{font-size:15px;letter-spacing:0}.album{grid-template-columns:1fr}.key{font-size:14px}header .row{margin-top:31px}.manual code{font-size:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{nav,.cta,button,.stops,.switches,dialog{display:none!important}html,body{background:white}header section{min-height:320px}.step[hidden],.keys[hidden]{display:grid}article,figure,.step,.key{break-inside:avoid}.step{margin:15px 0}main section{margin-top:30px}details:not([open]) p{display:block}}
+</style></head>
+<body id="home">
+<nav><div class="wrap"><b><span>永</span>漫游手册</b><a href="#route">第一趟</a><a href="#story">街巷手记</a><a href="#keys">按键</a><a href="#gallery">风景</a><a href="#save">存档与帮助</a></div></nav>
+<header><img id="mainshot" src="手册/W2_dusk.png" alt="傍晚的牌坊街南口，实机画面"><div class="shade"></div>
+<section class="wrap"><div><span class="kicker">HENAN　 /　 YONGCHENG　　·　　WINDOWS　@@VERSION@@</span><h1>永城</h1><h2>老城与新城</h2><p>从牌坊下出发，骑车过沱河，去新城兜一圈。</p></div>
+<div class="row"><a class="cta" href="#route">看第一趟怎么走　↓</a><button id="mode" class="mode">牌坊街南口　·　切到白天</button></div></section></header>
+<div class="start"><div class="wrap">
+<article><i>01</i><div><b>先解压整个文件夹</b><small>已经打开解压后的目录就直接下一步。</small></div></article>
+<article><i>02</i><div><b>双击 Yongcheng.exe</b><small>同名 .pck 留在旁边，游戏可以离线运行。</small></div></article>
+<article><i>03</i><div><b>选「开始漫游」</b><small>首次从老城出发，也可在主菜单选择起点。</small></div></article></div></div>
+<main class="wrap">
+<section id="route"><div class="head"><div><span class="kicker">01　/　沿路走</span><h2>从老城骑到新城</h2></div><p class="fine">推荐路线去程约 10.17 公里。一次辅助驾驶测试用时 8 分 28 秒，自己开会随速度和红绿灯变化。点击实机图可放大。</p></div>
+<div class="stops" aria-label="行程步骤"></div>
+@@STEPS@@
+</section>
+<section id="story"><div class="head"><div><span class="kicker">02　/　街巷手记</span><h2>在街上多停一会儿</h2></div><p class="fine">按 <kbd>B</kbd> 翻开手记，用 <kbd>Tab</kbd> 换页。选活动会直接前往起点，完成记录保存在这台电脑上。</p></div>
+<div class="glance">
+<article><a class="zoom" href="手册/16_tower_card.jpg"><img loading="lazy" src="手册/16_tower_card.jpg" alt="路上见闻 · 崇法寺塔"></a><h4>找一找塔檐上的风铎</h4><p>从「路上见闻」选一个地方，设好指引，走近按 <kbd>Q</kbd> 记下见闻。一共 24 处。老城有东吊桥和牌坊街，新城可以沿着雪枫河找廊桥。</p></article>
+<article><a class="zoom" href="手册/17_activities.jpg"><img loading="lazy" src="手册/17_activities.jpg" alt="街头活动 · 早餐与环线"></a><h4>巷里送早饭</h4><p>到摊前按 <kbd>Q</kbd> 取两份薛湖牛肉水煎包，再到巷口和牌坊边交接。想比比车速，可以换摩托或轿车跑 3.62 公里计时环线，依次经过 12 个标记。</p></article>
+<article><a class="zoom" href="手册/18_album.jpg"><img loading="lazy" src="手册/18_album.jpg" alt="永城相册 · 在木栈道上拍照"></a><h4>把傍晚带回家</h4><p><kbd>P</kbd> 进入自由拍照，<kbd>N</kbd> 换天色，滚轮调焦，点左键保存原图。回到手记的「永城相册」可以翻看、放大，或直接打开本机文件夹。</p></article></div>
+</section>
+<section id="keys" class="controls"><span class="kicker">03　/　按键速查</span><h2>手边有这几颗键就够了</h2><div class="switches" aria-label="操作分类"></div>
+@@KEYS@@
+<p class="fine">游戏中随时按 <kbd>Esc</kbd> 暂停，或按 <kbd>F1</kbd> 看操作。键位失效时先点回游戏窗口，再切到英文输入。</p></section>
+<section id="gallery"><div class="head"><div><span class="kicker">04　/　沿途风景</span><h2>沿河，过桥，回家</h2></div><p class="fine">这些图片来自 Windows 游戏里的固定镜头。镜头高度和视角会与跟随人物行走时不同。</p></div>
+<div class="album">@@ALBUM@@</div></section>
+<section id="save" class="manual"><div><span class="kicker">05　/　常见问题</span><h2>下次从原地接着逛</h2><p>按 <kbd>F5</kbd> 手动保存，或在暂停页选择保存并退出。按 <kbd>Win</kbd> + <kbd>R</kbd> 打开「运行」，粘贴下方地址即可找到存档和相册。</p>
+<code id="where">%APPDATA%\Yongcheng\TwinTown</code><button class="copy" id="copy">复制存档位置</button> <small aria-live="polite" id="copied"></small>
+<p class="fine">游戏会定时保存。备份时先关闭游戏，保留 travel_a.json、travel_b.json、settings.json 与「相册」文件夹。双份旅程存档交替写入，两个都要保留。</p></div>
+<div>
+<details open><summary>我只想先看一眼家附近。</summary><p>主菜单点「选择起点」。已经在街上就按 M 选地点，点击「直接到达」或按 F。想走过去就选「设为目的地」。打开地图后拖动平移，滚轮缩放，右键留下自己的标记。</p></details>
+<details><summary>为什么按 T 没有自动开车？</summary><p>辅助驾驶仅在两城往返、新城环线、东方大道去水岸的推荐路线上可用。先上车，靠近路线并看准方向。自定点和手动计时活动不支持辅助驾驶。定速巡航用 J，需要自己转弯。</p></details>
+<details><summary>车卡住了，或者游远了怎么办？</summary><p>按 R 脱困或返回岸边。这会结束进行中的活动。也可以在地图里重新选起点。游戏中的游泳区为虚构设计，现实中请勿据此下水。</p></details>
+<details><summary>画面卡顿、窗口太大或启动失败。</summary><p>Windows 64 位，优先使用支持 Vulkan 的独立显卡。首次着色器编译可能短暂停顿。按 F11 切换全屏，进入「游戏设置」调低画质，限制 30 帧或关闭行人与车辆。若找不到资源，检查是否完整解压、EXE 和 PCK 是否同一版且在同一目录。可对照 SHA256SUMS.txt 校验，并检查显卡驱动与存档目录里的 logs。</p></details>
+<details><summary>这些街景有多接近实地？</summary><p>可玩边界约 52.75 平方公里，含老城、新城和必要联络段。公共外观依据开放路网、建筑轮廓、公开照片和街拍估建。完整核对每家门面、每个路口仍需更多资料。店名、居民、交通和部分园路为游戏创作，许多楼体采用通用样式。室内未开放，地图仅供游戏使用。</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><div><b>永城 · 老城与新城　 /　 @@VERSION@@</b><a href="先读我.txt">纯文字说明</a><a href="资料与许可/来源与鸣谢.txt">资料与鸣谢</a><a href="SHA256SUMS.txt">文件校验</a><a href="#home">回到页首 ↑</a></div><p>© OpenStreetMap contributors　·　Overture Maps Foundation　·　ODbL 1.0　·　Godot Engine<br>仅供本机离线体验。人物与商户为虚构设定。游戏方向图不适用于实际导航。</p></div></footer>
+<dialog id="viewer" aria-label="放大实机图片"><img alt="" id="full"><div><span id="cap"></span><button id="close">关闭　Esc</button></div></dialog>
+<script>
+const $=q=>document.querySelector(q);
+for(const [group,list] of [['.stops','.step'],['.switches','.keys']]){
+ const box=$(group),panels=[...document.querySelectorAll(list)];
+ panels.forEach((el,i)=>{let b=document.createElement('button');b.textContent=el.dataset.title;b.setAttribute('aria-controls',el.id);b.onclick=()=>panels.forEach((p,n)=>{p.hidden=n!==i;box.children[n].setAttribute('aria-pressed',String(n===i))});box.append(b)});
+ box.firstChild.click();
+}
+let day=false;$('#mode').onclick=()=>{day=!day;$('#mainshot').src='手册/W2_'+(day?'day':'dusk')+'.png';$('#mainshot').alt=(day?'白天':'傍晚')+'的牌坊街南口，实机画面';$('#mode').textContent='牌坊街南口　·　切到'+(day?'傍晚':'白天')};
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#where').textContent);$('#copied').textContent='已复制'}catch{let r=document.createRange();r.selectNodeContents($('#where'));let s=window.getSelection();s.removeAllRanges();s.addRange(r);$('#copied').textContent='已选中，按 Ctrl + C 复制'}};
+const d=$('#viewer');if(d.showModal)document.querySelectorAll('.zoom').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();$('#full').src=a.href;$('#full').alt=$('#cap').textContent=a.querySelector('img').alt;d.showModal()});$('#close').onclick=()=>d.close();d.onclick=e=>{if(e.target===d||e.target===$('#full'))d.close()};
+</script></body></html>

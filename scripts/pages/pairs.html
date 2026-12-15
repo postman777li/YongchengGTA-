@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>昼暮对照 · 永城</title>
+<style>
+:root{color-scheme:light;--ink:#153934;--accent:#286457;--line:#d9dacd;--muted:#637972;--paper:#fffef8;--ochre:#a44629;--serif:"STZhongsong","Songti SC",SimSun,serif;font:14px/1.65 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:var(--ink);background:#f4f1e9}
+*{box-sizing:border-box}body,p,h1,h2,h3,h4,ul,dd,dt,dl,figure{margin:0}a{color:var(--accent);text-underline-offset:3px}button,input,select{font:inherit;cursor:pointer;color:inherit}button,select,input[type=search]{line-height:1.6;background:var(--paper);border:1px solid #cbd2c5;border-radius:5px;padding:6px 13px;white-space:nowrap}button:hover,select:hover{background:#e9eee8;border-color:var(--accent)}:focus-visible{outline:3px solid #d77842;outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+h1,h2,h3{font-family:var(--serif);letter-spacing:1px}header,header h1,nav,.bar,.keep,.toolbar,.end,.links,.row,.thumb{display:flex;align-items:center;gap:8px}
+header{padding:15px 3vw;background:var(--ink);color:var(--paper);justify-content:space-between}header h1{font-size:24px;gap:13px;line-height:1.5}h1 span{font:12px/1 "Segoe UI",sans-serif;letter-spacing:2px;color:#c6ded5}i{font:600 11px/1.3 sans-serif;letter-spacing:0;background:#b03d24;border:1px solid #eeb794;border-radius:2px;writing-mode:vertical-lr;padding:4px 3px}
+nav{gap:20px}nav a{text-decoration:none;color:var(--paper);font-size:13px}nav a:hover{text-decoration:underline}
+main{max-width:1920px;margin:0 auto;display:grid;grid-template-columns:clamp(218px,20vw,326px) minmax(0,1fr);gap:clamp(20px,2vw,38px);padding:22px 3vw 44px}aside{position:sticky;top:18px;height:calc(100dvh - 106px);display:flex;flex-direction:column;gap:10px;min-height:425px}.bar{justify-content:space-between;gap:6px}.bar>*{min-width:0;flex:auto;padding:6px}#search{width:100%;padding:7px 10px;cursor:text}#cards{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#a6b7ac transparent;padding:2px 5px 2px 1px;display:flex;flex-direction:column;gap:5px}.thumb{text-align:left;width:100%;padding:6px;border-color:transparent;background:transparent;white-space:normal;gap:11px}.thumb[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.thumb img{width:37%;background:#ced5c9;object-fit:cover;aspect-ratio:16/9;border-radius:3px}.thumb b{font:600 11px "Segoe UI",sans-serif;letter-spacing:1px;padding-right:7px;color:var(--ochre)}.thumb small{color:var(--muted);display:block;font-size:12px}.thumb span{font-size:13px;font-weight:600}.muted,.end{font-size:12px;color:var(--muted)}#count{display:flex;justify-content:space-between}.end{padding-top:13px;border-top:1px solid var(--line);gap:5px;flex-wrap:wrap;justify-content:space-between}
+section{min-width:0}#where{color:var(--accent);font-weight:600;letter-spacing:2px;font-size:12px}h2{font-size:clamp(23px,2vw,34px);line-height:1.35;margin:4px 0 0}.toolbar,.row{justify-content:space-between;flex-wrap:wrap;gap:10px}.toolbar{margin:14px 0 10px}.keep{gap:5px}.keep button{padding:6px 11px}#title{flex:1}.arrow{font:20px/1.1 "Segoe UI",sans-serif;min-width:37px}
+#stage{position:relative;isolation:isolate;overflow:hidden;border-radius:6px;width:100%;background:#142928;user-select:none;touch-action:pan-y;--cut:50%}
+#stage figure{position:relative;width:100%;aspect-ratio:16 / 9;background:#142928;overflow:hidden}
+#stage img{width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+figcaption{position:absolute;bottom:10px;background:#0b221ede;color:white;font:12px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:1.3px;padding:3px 11px;border-radius:3px;pointer-events:none}
+#bl figcaption{right:12px}#gm figcaption{left:12px}#stage[data-mode=mix] #gm{position:absolute;inset:0;z-index:1;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#stage[data-mode=both]{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#stage[data-mode=game] #bl,#stage[data-mode=render] #gm,#stage:not([data-mode=mix]) .divider{display:none}
+.divider{position:absolute;z-index:3;inset:0;touch-action:none}
+#compare{position:absolute;z-index:4;inset:0;opacity:0;width:100%;height:100%;padding:0;margin:0;cursor:ew-resize;touch-action:none}
+#stage:has(#compare:focus-visible) .handle{outline:solid 3px #ed8e5a}
+#stem{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #132d2f9e;left:var(--cut);transform:translateX(-50%)}.handle{display:flex;align-items:center;justify-content:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:100%;box-shadow:0 2px 14px #0b191836;background:white;color:#193a35}
+#dots{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
+#stage[aria-busy=true]::after{content:"读取原图…";z-index:5;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#142928e0;color:white;padding:9px 20px;border-radius:4px}
+#stage:fullscreen,#stage.big{position:fixed;inset:0;display:grid;align-content:center;justify-content:center;grid-template-columns:min(100vw,177.778vh);background:#0b1515;z-index:10;border-radius:0}
+#stage[data-mode=mix]:is(:fullscreen,.big) #gm,#stage:is(:fullscreen,.big) #dots{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(100vw,177.778vh);height:auto;aspect-ratio:16/9}
+#stage:is(:fullscreen,.big) .divider{left:50%;width:min(100vw,177.778vh);transform:translateX(-50%)}
+#stage[data-mode=both]:is(:fullscreen,.big){grid-template-columns:repeat(2,min(49.8vw,177.778vh))}
+#close{display:none;position:absolute;top:12px;right:14px;z-index:7;background:#f4f1e9e8;color:var(--ink);border:none}
+#stage:is(:fullscreen,.big) #close{display:block}
+.links{flex-wrap:wrap;gap:15px}#caption{padding:10px 0 13px;border-bottom:1px solid var(--line);margin-bottom:16px}.links a{font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.card{background:var(--paper);border:1px solid var(--line);padding:18px 20px;border-radius:6px}.card h3,#refs h3,#check h3{font-size:19px;margin-bottom:7px}.card .muted{margin-top:10px}.key{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px}.key dt{font-size:12px;color:var(--muted)}.key dd{font:600 16px/1.5 'Segoe UI',sans-serif;white-space:nowrap}#refs{margin-top:24px}#refs article{border-top:1px solid #bdcbbf;padding:15px 0;display:grid;grid-template-columns:36px 1fr;gap:9px}#refs article b{color:var(--ochre);font-size:13px}#refs h4{margin:0 0 4px}#refs p{margin:4px 0}#refs .links a{font-size:12px}
+#check{margin-top:18px;border-top:3px solid #a94b33;overflow:auto}#check table{width:100%;font-size:13px;margin-top:13px;border-collapse:collapse}th,td{padding:5px 7px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}tr:has(button[aria-pressed=true]){background:#e2ece3}td button{font-size:13px;padding:3px 9px}summary{cursor:pointer;margin-top:10px}.dot{color:#207161;font-weight:bold}.red{color:var(--ochre)}
+footer{margin-top:24px;padding:14px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+#mobile{display:none}.nowrap{white-space:nowrap}
+@media(min-width:1500px){.thumb img{width:38%}.thumb span{font-size:15px}}
+@media(max-width:1040px){.grid{grid-template-columns:1fr}.toolbar{gap:7px}.keep button{padding:5px 8px}.key{grid-template-columns:repeat(6,1fr)}#close{padding:6px 10px}}
+@media(max-width:900px){main{display:block;padding-top:17px}#mobile{display:block;margin-bottom:15px;width:100%}aside{display:none}header{flex-wrap:wrap;padding:12px 3vw}nav{gap:15px}header h1{font-size:22px}.key{grid-template-columns:repeat(3,1fr)}.grid{gap:12px}}
+@media(max-width:575px){.links{gap:9px}h1 span{display:none}.card{padding:14px}main{padding:13px 12px 30px}.toolbar{flex-wrap:wrap;font-size:12px}.toolbar .keep:last-child{width:100%}.toolbar .keep:last-child button{flex:1}.arrow{min-width:32px}h2{font-size:20px}figcaption{font-size:10px;padding:2px 6px;bottom:6px}#bl figcaption{right:6px}#gm figcaption{left:6px}.handle{width:32px;height:32px}#refs article{grid-template-columns:31px 1fr}#check th,#check td{padding:5px 4px}header{gap:7px}#caption{gap:5px}}
+</style></head>
+<body>
+<header><h1><i>双城</i> 昼暮对照 <span>YONGCHENG　/　03</span></h1>
+<nav><a href="../覆盖/index.html">街区图</a><a href="../抽查/index.html">抽查记录</a><a href="相机清单.csv" download>机位表 ↓</a></nav></header>
+<main>
+<aside>
+<div class="bar" id="area"><button data-zone="A">全部</button><button data-zone="W">老城</button><button data-zone="L">联络</button><button data-zone="E">新城</button></div>
+<input type="search" placeholder="搜索路名、地标或机位号" id="search" aria-label="查找机位" autocomplete="off">
+<div id="count" class="muted"></div><div id="cards"></div>
+<div class="end"><span>← → 换机位</span><span>T 昼暮</span><span>F 放大</span></div>
+</aside>
+<section><select id="mobile" aria-label="选择取景地点"></select>
+<div class="row"><div id="title" aria-live="polite"><div id="where"></div><h2></h2></div>
+<div class="keep"><button class="arrow" id="prev" aria-label="上一机位">←</button><button class="arrow" id="next" aria-label="下一机位">→</button></div></div>
+<div class="toolbar">
+<div class="keep" id="time"><button data-light="day">日间</button><button data-light="dusk">暮色</button></div>
+<div class="keep" id="mode"><button data-mode="mix">拖动对照</button><button data-mode="both">并排</button><button data-mode="game">游戏</button><button data-mode="render">Blender</button></div>
+<div class="keep"><button id="full">放大 ↗</button><button id="gate">东吊桥标定</button></div>
+</div>
+<div id="stage" data-mode="mix">
+<figure id="gm"><img id="gameImg" alt=""><figcaption>实机 · GODOT</figcaption></figure>
+<figure id="bl"><img id="blendImg" alt=""><figcaption>BLENDER · CYCLES</figcaption></figure>
+<svg id="dots" viewBox="0 0 1920 1080" aria-label="标定点与模型投影"></svg>
+<div class="divider"><div id="stem"><span class="handle"><svg width="24" height="16" viewBox="0 0 24 16"><path d="M8 3L3 8l5 5M16 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></div><input type="range" id="compare" min="0" max="1000" value="500" aria-label="左侧实机图可见比例"></div>
+<button id="close">退出放大　Esc</button>
+</div>
+<div class="row" id="caption"><span id="instruction" class="muted" role="status"></span><div class="links"><a id="openG" target="_blank" rel="noopener">实机原图 ↗</a><a id="openB" target="_blank" rel="noopener">渲染原图 ↗</a><a id="src">机位工程 ↗</a><a id="pin">街区定位 ↗</a></div></div>
+<div class="grid">
+<article class="card"><h3>画面依据与差异</h3><p id="notes"></p><p class="muted" id="observations"></p></article>
+<article class="card"><h3>共用相机</h3><dl class="key" id="camera"></dl><p class="muted" id="meta"></p></article></div>
+<div class="card" id="check" hidden></div>
+<div id="refs"><h3>实景出处</h3><div id="sources"></div></div>
+<footer>此页可离线使用。原始照片与视频留在发布者网站，点击作品名可联网查阅。实机和 Cycles 共用机位、焦距和时间档，渲染方式、光照、景深层次与动态物件有差异。街道与建筑未经逐一实测。<br>© OpenStreetMap contributors · Overture Maps Foundation · Qian Shi 等 · Wu 等 · Chen 等 · Poly Haven</footer>
+</section></main>
+<script src="对照.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),on=(id,fn)=>$(id).addEventListener('click',fn);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const items=YC.views,all=new Map(items.map(v=>[v.id,v])),zone={W:'老城',L:'联络路',E:'新城'};
+let current=items[0],light='dusk',mode='mix',region='A',visible=items,redraw=0,selected=-1,showDots=false,status='',missing=false;
+function pressed(id,prop,value){for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(value===b.dataset[prop]))}
+function simple(v){return v.id+'　'+v.title}
+$('mobile').innerHTML=items.map(v=>'<option value="'+v.id+'">'+esc(simple(v))+'</option>').join('')
+$('mobile').onchange=e=>{clearFilter();pick(all.get(e.target.value))}
+function clearFilter(){region='A';$('search').value='';visible=items}
+function refreshCards(){
+ pressed('area','zone',region)
+ const text=$('search').value.trim().toLowerCase()
+ visible=items.filter(v=>(region==='A'||v.id[0]===region)&&(!text||simple(v).toLowerCase().includes(text)))
+ $('count').innerHTML='<span>'+visible.length+' / '+items.length+' 个机位</span><span>1920 × 1080</span>'
+ $('cards').innerHTML=visible.map(v=>{
+  const [a,b]=v.title.split(' · ')
+  return '<button class="thumb" data-key="'+v.id+'" aria-pressed="'+(current===v)+'"><img src="缩略图/游戏/'+v.id+'_'+light+'.jpg" alt="" loading="lazy"><span><b>'+v.id+'</b>'+esc(a)+'<small>'+esc(b||zone[v.id[0]])+'</small></span></button>'
+ }).join('')||'<p class="muted">没找到这个机位。换个地名或清空搜索框。</p>'
+ const x=$('cards').querySelector('[aria-pressed=true]')
+ if(x){const a=x.getBoundingClientRect(),b=$('cards').getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)$('cards').scrollTop+=a.top-b.top-8}
+}
+function changeFilter(){refreshCards();if(visible.length&&!visible.includes(current))pick(visible[0])}
+$('search').addEventListener('input',changeFilter)
+on('area',e=>{if(e.target.dataset.zone){region=e.target.dataset.zone;$('search').value='';changeFilter()}})
+on('cards',e=>{const el=e.target.closest('[data-key]');if(el)pick(all.get(el.dataset.key))})
+function link(src){return encodeURI(src)}
+function frames(){
+ const num=++redraw
+ $('stage').setAttribute('aria-busy','true')
+ const base=current.id+'_'+light+'.png'
+ const tag=current.title+' · '+(light==='day'?'日间':'暮色')
+ const vals=[['gameImg','openG','游戏'],['blendImg','openB','Blender']]
+ missing=false
+ for(const [id,anchor,kind] of vals){
+   $(id).alt=tag+' · '+kind;$(anchor).href=link(kind+'/'+base)
+   $(id).src=link(kind+'/'+base)
+ }
+ Promise.allSettled(vals.map(r=>$(r[0]).decode())).then(result=>{
+   if(num!==redraw)return
+   $('stage').setAttribute('aria-busy','false')
+   missing=result.some(r=>r.status==='rejected')
+   if(missing&&$('gameImg').naturalWidth)mode='game'
+   refreshMode()
+ })
+}
+function refreshMode(){
+ $('stage').dataset.mode=mode
+ pressed('time','light',light);pressed('mode','mode',mode)
+ const help={mix:'拖动分界线，左侧为实机，右侧为 Cycles。',both:'左图为实机，右图为 Cycles。',game:'Windows 实机截帧 · Godot',render:'Blender 4.5 · Cycles 离线渲染'}
+ $('instruction').textContent=missing?'原图未全部读入，请检查图册目录。':help[mode]
+ $('dots').style.display=current.id==='W7'&&showDots&&mode!=='both'?'block':'none'
+}
+function overlay(){
+ let output='<rect x="420" width="1080" y="0" height="1080" stroke="#fff" stroke-width="2" stroke-dasharray="10 10" fill="none"/>'
+ for(const [idx,r] of YC.gate.entries()){
+   const a=420+1080*r['相片 x']/670,b=1080*r['相片 y']/670,c=420+1080*r['投影 x']/670,d=1080*r['投影 y']/670,hot=idx===selected
+   output+='<g opacity="'+(selected===-1||hot?1:.25)+'" stroke-width="'+(hot?5:3)+'"><path d="M'+a+' '+b+' L'+c+' '+d+'" stroke="#fff"/><circle cx="'+a+'" cy="'+b+'" r="'+(hot?16:10)+'" fill="#9b2508" stroke="#ffb184"/><circle cx="'+c+'" cy="'+d+'" r="'+(hot?11:7)+'" fill="#16684e" stroke="#8bffd9"/></g>'
+ }
+ $('dots').innerHTML=output
+ const btn=$('markers')
+ if(btn){btn.setAttribute('aria-pressed',String(showDots));btn.textContent=showDots?'隐藏标记':'在原图上显示标记'}
+ document.querySelectorAll('[data-mark]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.mark===selected&&showDots)))
+ refreshMode()
+}
+function gateTable(){
+ const active=current.id==='W7'
+ $('check').hidden=!active
+ if(!active){$('check').replaceChildren();$('dots').replaceChildren();return}
+ $('check').innerHTML='<div class="row"><h3>东吊桥 · 九个复核点</h3><button id="markers"></button></div><p>照片 W07 中取六点与地平线拟合，另九点的偏差中位数为图宽的 <strong>1.07%</strong>，最大值为 2.49%。轮廓也参考了这张照片，结果仅反映该视角的吻合程度。</p><p class="muted"><span class="dot red">●</span> 原照片读数　<span class="dot">●</span> 三维模型投影　白色虚线框对应原始 670 × 670 方图。可点击点位名称查看细节。</p><details><summary>展开全部 15 个读数</summary><table><thead><tr><th>位置</th><th>用途</th><th>偏差 px</th><th>占图宽</th></tr></thead><tbody>'+YC.gate.map((r,n)=>'<tr><td><button data-mark="'+n+'">'+esc(r['观察位置'])+'</button></td><td>'+esc(r['用途'])+'</td><td>'+r['偏差 px']+'</td><td>'+r['相对图宽 %']+'%</td></tr>').join('')+'</tbody></table></details><p><a download href="../照片比对/W07.csv">下载原始读数 ↓</a></p>'
+ on('markers',()=>{showDots=!showDots;selected=-1;if(mode==='both'&&showDots)mode='game';overlay()})
+ overlay()
+}
+on('check',e=>{if(e.target.hasAttribute('data-mark')){const ix=+e.target.dataset.mark;selected=selected===ix?-1:ix;showDots=true;if(mode==='both')mode='game';overlay();$('stage').scrollIntoView({block:'center',behavior:'smooth'})}})
+function pick(v,write=true){
+ current=v||items[0]
+ const x=current;const shot=x.shots[light];const city=zone[x.id[0]]
+ refreshCards()
+ $('mobile').value=x.id
+ $('where').textContent=city+'　/　'+x.id+'　·　'+(light==='day'?'日间':'暮色')
+ document.querySelector('h2').textContent=x.title
+ document.title=x.title+' · 昼暮对照'
+ $('pin').href='../覆盖/index.html#cam-'+x.id
+ $('src').href='../../03_blender/机位/'+x.id+'.blend'
+ $('notes').textContent=x.notes
+ $('observations').textContent=x.review?.[light]||'仅对照相机与三维画面。除东吊桥外，未取得同站位照片的标定点。'
+ const metrics=[['高程',x.position[1].toFixed(2)+' m'],['自北顺时针',x.heading.toFixed(1)+'°'],['仰角',x.pitch.toFixed(1)+'°'],['垂直视场',x.fov.toFixed(2)+'°'],['等效焦距',x.lens.toFixed(2)+' mm'],['画幅','16 ∶ 9']]
+ $('camera').innerHTML=metrics.map(m=>'<div><dt>'+m[0]+'</dt><dd>'+m[1]+'</dd></div>').join('')
+ $('meta').textContent='水平感光面 36 mm。实机相机与设定坐标相差 '+(shot.eye_error_m*1000).toFixed(2)+' mm。高程按场景地面计算。'
+ $('sources').innerHTML=x.tags.map(t=>{
+  const r=YC.references[t];if(!r)return ''
+  return '<article><b>'+t+'</b><div><h4>'+esc(r.title)+'</h4><p>'+esc(r.notes)+'</p><p class="muted">'+esc(r.limit)+'</p><div class="links">'+r.links.map(pair=>'<a href="'+esc(pair[1])+'" target="_blank" rel="noopener noreferrer">'+esc(pair[0])+' ↗</a>').join('')+'</div></div></article>'
+ }).join('')
+ frames();refreshMode();gateTable()
+ if(write){try{history.replaceState(null,'','#'+x.id+'-'+light)}catch{}}
+}
+function walk(dir){const set=visible.length?visible:items;pick(set[(set.indexOf(current)+dir+set.length)%set.length])}
+function at(value){if(value){light=value;pick(current)}}
+on('mode',e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;refreshMode()}})
+on('time',e=>at(e.target.dataset.light));on('prev',()=>walk(-1));on('next',()=>walk(1))
+on('gate',()=>{clearFilter();showDots=true;selected=-1;mode='game';pick(all.get('W7'))})
+$('compare').addEventListener('input',e=>$('stage').style.setProperty('--cut',(e.target.value/10)+'%'))
+async function zoom(){
+ const s=$('stage')
+ if(document.fullscreenElement)return document.exitFullscreen()
+ if(s.classList.contains('big'))return s.classList.remove('big')
+ try{await s.requestFullscreen()}catch{s.classList.add('big')}
+}
+on('full',zoom);on('close',zoom)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('stage').classList.contains('big'))return $('stage').classList.remove('big')
+ if(e.ctrlKey||e.altKey||e.metaKey||['SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.type==='search')return
+ if(!['ArrowLeft','ArrowRight','f','F','t','T'].includes(e.key))return
+ if(e.target.type==='range'&&e.key.startsWith('Arrow'))return
+ e.preventDefault()
+ if(e.key==='ArrowLeft')walk(-1);else if(e.key==='ArrowRight')walk(1);else if(e.key.toLowerCase()==='f')zoom();else at(light==='day'?'dusk':'day')
+})
+function hash(){const [key,phase]=location.hash.slice(1).split('-');clearFilter();light=phase==='day'?'day':'dusk';pick(all.get(key)||items[0],false)}
+window.addEventListener('hashchange',hash);hash()
+</script></body></html>

@@ -1,0 +1,26 @@
+{
+  "origin_lon_lat": [
+    116.4,
+    33.93
+  ],
+  "factors": [
+    92460.49731508645,
+    -110921.12226193388
+  ],
+  "local_axes": [
+    "east",
+    "south"
+  ],
+  "units": "m",
+  "source_crs": "EPSG:4326",
+  "orientation_godot": [
+    "east",
+    "height",
+    "south"
+  ],
+  "orientation_blender": [
+    "east",
+    "north",
+    "height"
+  ]
+}

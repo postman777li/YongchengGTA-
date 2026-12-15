@@ -1,0 +1,111 @@
+﻿永城 · 老城与新城    1.0.0    来源与鸣谢
+
+城市数据
+  © OpenStreetMap contributors
+  https://www.openstreetmap.org/copyright
+  Overture Maps Foundation 2026-11-18.0
+  https://docs.overturemaps.org/attribution/
+  https://overturemaps.org/
+  Contains information from OpenStreetMap and Overture Maps Foundation.
+  This derived database is made available under the Open Database License (ODbL) 1.0.
+  https://opendatacommons.org/licenses/odbl/1-0/    见 ODbL-1.0.txt
+
+  本游戏的道路、水体、土地覆盖和建筑轮廓源自开放数据。
+  取相交范围、去重、分段和裁剪后，转换为本地米制坐标，处理无效轮廓；
+  按公开影像与建筑间隙补画少量支路、轮廓与地块，并估算路宽、朝向和层数。
+  本地衍生数据库随包完整提供，见「资料与许可/城市数据」中的 GeoJSON、CSV 和 JSON。
+  数据库适用 ODbL 1.0，单项内容保留各自的署名和许可。
+  GeoJSON 使用 WGS 84 经纬度，局部坐标换算见 crs.json。不可作导航或测绘依据。
+  ODbL 仅指该数据库，其他游戏代码、美术、字体及引擎授权分别处理。
+
+建筑与高度参考    CC BY 4.0
+  https://creativecommons.org/licenses/by/4.0/    见 CC-BY-4.0.txt
+
+  A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework
+  Qian Shi, Jiajun Zhu, Zhengyu Liu, Haonan Guo, Mengxi Liu, Zihong Liu, Xiaoping Liu
+  https://doi.org/10.5281/zenodo.8174931
+  EAB 原始轮廓与 Overture 建筑来源高度重叠。选取本地范围、修复几何，
+  用于缺漏检查和部分补绘，重复轮廓不作为两份独立证据。
+
+  CNBH 2020    Wanben Wu
+  https://doi.org/10.5281/zenodo.7923866
+  10 米栅格局部取样，用于估计建筑高度和楼层。
+
+  GBHM    Chen X, Xiong J, Hou X, Liu Y, Wu Q, Zhang Z, Yuan Y. 2025. Global inequalities in building infrastructure: A three-dimensional building perspective based on remote sensing. Habitat International, 166, 103617. https://doi.org/10.1016/j.habitatint.2025.103617
+  https://doi.org/10.5281/zenodo.13285155
+  10 米栅格按本区裁剪，将厘米换算成米，按建筑范围及邻域统计，
+  与 CNBH 和同组楼栋对照后调整部分楼层，非实测高度。
+
+建筑、街景和声音
+  参考永城市人民政府、街道、永城交控等公开资料及本地作者公开发表的照片与街拍。
+  只依据画面记录形制、尺度与路口关系，未把街拍视频、照片、地图瓦片或音轨嵌入游戏。
+  商号、交通、人物、任务、亲水体验区与部分楼体按游戏需要创作。
+  环境声、乐曲与交互音效由项目脚本合成。手册图片直接取自本版 Windows 实机。
+
+引擎
+  Godot Engine 4.8 stable / MIT
+  Copyright (c) 2014-present Godot Engine contributors
+  Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur
+  https://godotengine.org/license/
+  引擎及所列第三方组件的完整许可见 Godot.txt。
+
+字体
+  Ma Shan Zheng    Copyright 2018 The Ma Shan Zheng Project Authors
+  https://github.com/googlefonts/mashanzheng
+  SIL Open Font License 1.1    见 mashanzheng-OFL.txt
+
+  Noto Sans SC    Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+  https://fonts.google.com/noto/specimen/Noto+Sans+SC
+  字形子集与 452、644 两款定重衍生字体命名为 Canal UI，继续适用 SIL Open Font License 1.1。
+  见 notosanssc-OFL.txt。
+
+材质    Poly Haven    CC0 1.0
+  https://polyhaven.com/license    见 CC0-1.0.txt
+  采用以下资料库的若干通道，按使用部位缩放、调色并合并。原作者和来源如下。
+
+  clean_asphalt  /  Dimitrios Savva
+  https://polyhaven.com/a/clean_asphalt
+  asphalt_02  /  Rob Tuytel
+  https://polyhaven.com/a/asphalt_02
+  concrete_pavement_02  /  Charlotte Baglioni
+  https://polyhaven.com/a/concrete_pavement_02
+  concrete_pavers  /  Amal Kumar
+  https://polyhaven.com/a/concrete_pavers
+  slate_floor  /  Dimitrios Savva
+  https://polyhaven.com/a/slate_floor
+  concrete_floor_02  /  Rob Tuytel
+  https://polyhaven.com/a/concrete_floor_02
+  grass_ground  /  Charlotte Baglioni
+  https://polyhaven.com/a/grass_ground
+  leafy_grass  /  Charlotte Baglioni
+  https://polyhaven.com/a/leafy_grass
+  park_dirt  /  Christopher Melani
+  https://polyhaven.com/a/park_dirt
+  grey_plaster_02  /  Rob Tuytel
+  https://polyhaven.com/a/grey_plaster_02
+  concrete_tile_facade  /  Charlotte Baglioni
+  https://polyhaven.com/a/concrete_tile_facade
+  brick_wall_001  /  Rob Tuytel, Dimitrios Savva
+  https://polyhaven.com/a/brick_wall_001
+  dark_brick_wall  /  Dario Barresi, Dimitrios Savva
+  https://polyhaven.com/a/dark_brick_wall
+  ceramic_roof_01  /  Rob Tuytel
+  https://polyhaven.com/a/ceramic_roof_01
+  roof_slates_03  /  Rob Tuytel
+  https://polyhaven.com/a/roof_slates_03
+  tree_bark_03  /  Rob Tuytel
+  https://polyhaven.com/a/tree_bark_03
+  rough_wood  /  Rob Tuytel
+  https://polyhaven.com/a/rough_wood
+  brushed_concrete  /  Dario Barresi, Dimitrios Savva
+  https://polyhaven.com/a/brushed_concrete
+  denim_fabric  /  Rob Tuytel
+  https://polyhaven.com/a/denim_fabric
+  rough_linen  /  colormass, Rico Cilliers
+  https://polyhaven.com/a/rough_linen
+  concrete_brick_wall_001  /  Dimitrios Savva, Rico Cilliers
+  https://polyhaven.com/a/concrete_brick_wall_001
+  kloofendal_38d_partly_cloudy_puresky  /  Greg Zaal, Jarod Guest
+  https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky
+  evening_road_01_puresky  /  Jarod Guest, Sergej Majboroda
+  https://polyhaven.com/a/evening_road_01_puresky

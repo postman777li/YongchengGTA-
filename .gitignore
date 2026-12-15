@@ -1,0 +1,12 @@
+**/.godot/
+**/__pycache__/
+*.pyc
+*.blend1
+/export/
+/work/
+/release/
+/tools/
+.env
+*.key
+*.keystore
+export_credentials.cfg

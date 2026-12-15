@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>路口与楼体抽查 · 永城</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#133835;--green:#226659;--muted:#677b73;--bg:#f4f1e6;--paper:#fffdf7;--line:#d7dacc;--rust:#b94329;--song:"STZhongsong","Songti SC","SimSun",serif}
+body{font:14px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);background:var(--bg);margin:0}
+button,a,select,input{font:inherit;cursor:pointer}button,select{padding:6px 13px;color:var(--ink);background:var(--paper);border:1px solid #c9d1c6;border-radius:5px;white-space:nowrap}button:hover,select:hover{border-color:var(--green);background:#eaeee4}button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+a{color:var(--green);text-underline-offset:3px}h1,h2,h3,p,ul{margin:0}h1,h2{font-family:var(--song);letter-spacing:1px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--ink);color:#fffdf6;padding:15px 3vw}
+header h1{display:flex;align-items:center;gap:13px;font-size:24px;line-height:1.5}
+header h1 span{font:12px/1 "Segoe UI",sans-serif;letter-spacing:2px;color:#c6ded5}i.seal{font:600 11px/1.3 sans-serif;letter-spacing:0;background:#b03d24;border:1px solid #eeb794;border-radius:2px;writing-mode:vertical-lr;padding:4px 3px}nav{display:flex;gap:20px}nav a{color:#fffdf4;text-decoration:none;font-size:13px}nav a:hover{text-decoration:underline}
+main{max-width:1800px;margin:auto;display:grid;grid-template-columns:237px minmax(0,1fr);gap:27px;padding:22px 3vw 36px}
+aside{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px;max-height:calc(100dvh - 120px)}.stack{display:flex;gap:6px}.stack>button{flex:1}.stack select{width:100%}
+#list{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:0 4px 8px 0;scrollbar-width:thin}
+#list button{text-align:left;display:flex;align-items:center;padding:10px 6px;gap:9px;background:none;border:0;line-height:1.5;border-bottom:1px solid var(--line);border-radius:0;font-size:13px}
+#list b{font:600 12px/1.3 "Segoe UI",sans-serif;letter-spacing:1px;color:var(--muted)}
+#list button[aria-pressed=true]{background:var(--green);color:var(--paper);border-radius:5px;padding-left:10px}
+#list button[aria-pressed=true] b{color:white}#list button:hover:not([aria-pressed=true]){background:#e1e8de}#list button span{overflow:hidden;text-overflow:ellipsis}
+#list em{width:6px;height:6px;background:#d96a40;border-radius:50%;margin-left:auto;flex-shrink:0}
+small{font-size:12px;color:var(--muted)}.source{font-size:12px;padding:11px 0 0;border-top:1px solid var(--line);line-height:1.7;color:#53665f}
+#workspace{min-width:0}.upper{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+#num{font-size:12px;letter-spacing:1.5px;color:var(--green);font-weight:bold}h2{font-size:30px;line-height:1.4;margin-top:4px}h3{font-size:15px;line-height:1.5}
+.feature{display:grid;grid-template-columns:1.33fr 1fr;gap:12px;min-height:0;overflow:hidden}
+figure{margin:0;position:relative;min-width:0;border-radius:7px;overflow:hidden;background:#e6e6d9;border:1px solid #d1d4c8}
+#photo{cursor:zoom-in}
+figure img,svg{width:100%;height:100%;display:block}figure img{object-fit:contain;background:#193634}
+#picture{position:relative;width:100%;aspect-ratio:16/9}
+#vector{position:absolute;inset:0}svg{background:#eeeade}
+figcaption{position:absolute;left:11px;top:10px;padding:3px 8px;background:#142f31df;border-radius:4px;font-size:11px;letter-spacing:1px;color:#fffef5;pointer-events:none}
+#viewlink{position:absolute;bottom:10px;right:13px;background:#133737de;line-height:1;border:0;border-radius:4px;color:white;padding:7px 10px;font-size:12px;text-decoration:none}
+.toggles{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 0}
+.toggles label{cursor:pointer;display:flex;align-items:center;font-size:12px;gap:4px}
+#layers{display:flex;flex-wrap:wrap;gap:10px}input[type=checkbox]{width:14px;height:14px;accent-color:var(--green)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 0;margin:8px 0 15px}
+.metrics>div{padding:0 18px;border-left:1px solid #e2e6db}.metrics>div:first-child{border:0}
+.metrics b{font:500 25px/1.35 Georgia,"Segoe UI",sans-serif;display:block;word-break:break-word}.metrics small{display:block}
+.commentary{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:7px 0 15px}.commentary section{padding-top:15px;border-top:2px solid var(--green)}.commentary section:last-child{border-top-color:#bf6a40}
+p{font-size:13px;line-height:1.85;padding:5px 0;color:#425953}
+details{border-top:1px solid var(--line);padding:11px 0;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:bold;font-size:13px}summary:hover{color:var(--rust)}
+dl{display:grid;grid-template-columns:120px 1fr;gap:4px;font-size:13px}dd{margin:0}dt{color:#546b63}
+#warning{font-size:12px;color:#745234;background:#ede5d1;padding:12px 15px;border-left:3px solid #b85335}
+#notes a{color:var(--green)}.links{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:13px;margin:8px 0}.chip{color:var(--rust)}
+dialog{background:#0d211fee;max-width:none;max-height:none;width:100%;height:100%;border:0;padding:0}dialog::backdrop{background:#061a1a}dialog img{width:100%;height:100%;object-fit:contain}dialog button{position:absolute;right:15px;top:16px}#full{cursor:zoom-out}
+#empty{padding:24px 8px}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d66735;outline-offset:1px}
+@media(max-width:1150px){main{grid-template-columns:201px minmax(0,1fr);gap:18px;padding:18px 2vw}#list button{font-size:12px}h2{font-size:25px}.stack button{padding:6px 8px}.metrics>div{padding:0 12px}.metrics b{font-size:21px}.feature{gap:7px}header h1 span{display:none}}
+@media(max-width:880px){main{display:block}aside{position:static;display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:none}#list{display:flex;flex-direction:row;grid-column:1/-1}#list button{border-radius:4px;background:var(--paper);padding:7px 10px}#list button span{max-width:124px}aside .source,aside>small,nav a:nth-child(3){display:none}.upper{margin:10px 0}.feature{grid-template-columns:1fr 1fr}.metrics>div{padding:0 9px}header h1{font-size:20px}nav{gap:10px}}
+@media(max-width:590px){header{padding:11px 14px}header h1{font-size:17px;gap:8px}header .seal{font-size:10px}nav a{font-size:12px}main{padding:12px}.feature{grid-template-columns:1fr}#drawing{aspect-ratio:1.82}.commentary{display:block}.commentary section{margin-bottom:12px}.upper{flex-wrap:wrap}.upper>.stack{width:100%}#num{font-size:10px}h2{font-size:23px}.metrics{grid-template-columns:1fr 1fr;gap:10px;padding:12px 2px}.metrics>div:nth-child(3){border:none}dl{grid-template-columns:95px 1fr;font-size:12px}.toggles{gap:4px}.stack button,.stack select{font-size:12px}#layers{gap:6px}}
+</style></head>
+<body>
+<header><h1><i class="seal">双城</i> 路口与楼体抽查 <span>YONGCHENG　/　02</span></h1><nav><a href="../覆盖/index.html">街区图</a><a href="../机位/index.html">昼暮对照</a><a href="复看与差异.csv" download>复核表 ↓</a></nav></header>
+<main>
+<aside>
+<div class="stack" id="district"><button data-z="W" aria-pressed="true">老城 20</button><button data-z="E" aria-pressed="false">新城 20</button></div>
+<div class="stack"><select id="filter" aria-label="按变更筛选"><option value="">全部抽查点</option><option value="edit">有调整的点</option><option value="new">补绘支路</option><option value="cut">楼体轮廓明显裁剪</option><option value="rise">楼层估计有调整</option></select></div>
+<div id="list"></div><small>橙点表示补路、明显裁剪或改过层数。</small><div class="source" id="info"></div>
+</aside>
+<section id="workspace">
+<div class="upper"><div><div id="num"></div><h2 id="heading"></h2></div><div class="stack"><button data-step="-1" title="上一个点">←</button><button data-which="J">路口</button><button data-which="B">楼体</button><button data-step="1" title="下一个点">→</button></div></div>
+<section class="feature">
+<figure id="photo"><div id="picture"><img id="frame" alt="游戏机位画面"></div><figcaption>游戏实拍　/　日间</figcaption><button id="viewlink">放大 ↗</button></figure>
+<figure id="drawing"><div id="vector"></div><figcaption>原始与采用　/　北向上</figcaption></figure>
+</section>
+<div class="toggles"><small>← → 切换位置　 ·　J 路口　 /　B 楼体</small><div id="layers"></div></div>
+<div id="metrics" class="metrics"></div>
+<div id="notes"></div>
+<div id="warning">路口逐项比对 Overture 的连接点与路段编号。楼体交并比等于重合面积除以合并面积，衡量轮廓在建模前后的保留程度。数据集间存在同源关系，数值不代表现实精度。</div>
+</section></main><dialog id="zoom"><img id="full" alt="全尺寸实机画面"><button id="quit">关闭 Esc</button></dialog>
+<script src="对照.js"></script><script>
+'use strict'
+const $=s=>document.getElementById(s),esc=s=>String(s??'').replace(/[<>&'"]/g,k=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[k])),num=(x,n=2)=>Number(x).toLocaleString('zh-CN',{maximumFractionDigits:n}),list=a=>a?.length?a.join('、'):'无',pct=x=>num(x*100,2)+'%'
+const slots=YC.rows.filter(a=>a.kind==='路口').map(a=>({id:a.id.slice(0,3),j:a,b:YC.rows.find(q=>q.id===a.id.slice(0,3)+'B')}))
+let region='W',which='J',selection='W01',chosen=slots[0],visible=[]
+const tests={edit:t=>t.j.added.length||t.j.miss.length||t.b.cut||t.b.orig_f!==t.b.floors,new:t=>t.j.added.length,cut:t=>t.b.cut,rise:t=>t.b.orig_f!==t.b.floors}
+const metric=a=>a.map(([n,k])=>'<div><b>'+esc(n)+'</b><small>'+esc(k)+'</small></div>').join('')
+const row=a=>'<dl>'+a.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'
+function refs(v){
+ const ids=[...new Set(v.match(/[WEL]\d{2}/g)||[])]
+ return ids.map(id=>{const t=YC.references[id];if(!t)return ''
+ return '<p><b>'+id+'</b>　'+esc(t.title)+'<br>'+esc(t.notes)+' '+esc(t.limit)+'</p><div class="links">'+t.links.map(([n,u])=>'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(n)+' ↗</a>').join('')+'</div>'}).join('')
+}
+function plate(r){
+ const g=r.chart,k=640/r.width,x=r.xy[0],z=r.xy[1]
+ const xy=p=>[Number((455+(p[0]-x)*k).toFixed(2)),Number((320+(p[1]-z)*k).toFixed(2))]
+ const pt=p=>xy(p).join(',')
+ const area=(sets,fill,stroke,width=1,dash='')=>sets.map(shape=>'<path fill-rule="evenodd" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'" d="'+shape.map(ring=>'M'+ring.map(pt).join('L')+'Z').join(' ')+'"/>').join('')
+ const ln=(l,col,w,d='')=>'<path d="M'+l.map(pt).join('L')+'" fill="none" stroke="'+col+'" stroke-linejoin="round" stroke-dasharray="'+d+'" stroke-width="'+w+'"/>'
+ const dot=(p,r,col)=>'<circle cx="'+xy(p)[0]+'" cy="'+xy(p)[1]+'" r="'+r+'" fill="'+col+'" stroke="#fffefa" stroke-width="2.5"/>'
+ let layers=[]
+ const add=(id,name,color,code,on=true)=>layers.push({id,name,color,code,on})
+ let base=area(g.water,'#91bcc4','none')+area(g.bed,'#d5d5c7','none')+area(g.buildings,'#bdbaab','#aba996',1)
+ for(const [id,w,walk,l] of g.roads)base+=ln(l,walk?'#e7ddc8':'#fefdf3',w*k)
+ const junction=which==='J'
+ if(junction){
+  add('orig','原路轴','#55789b',g.raw.map(([id,l])=>ln(l,'#426995',7,'15 12')).join(''))
+  add('curr','游戏路轴','#236b57',g.roads.map(([id,w,t,l])=>ln(l,(r.added.includes(id)?'#bc452c':r.roads.includes(id)?'#1b6659':'#8ba89f'),r.roads.includes(id)?4.5:2)).join(''))
+  add('nodes','源交点','#bd4b2d',g.nodes.map(p=>dot(p,10,'#bd4b2d')).join(''))
+ }else{
+  add('curr','采用面','#236b57',area(g.new,'#72af98b3','#205e54',5))
+  add('orig','来源边线','#b74228',area(g.old,'none','#c94825',4.6,'18 9'))
+  if(g.eab)add('eab','EAB 样本','#365985',area(g.eab,'none','#365985',4,'5 9'),false)
+  add('near','邻楼原面','#786c50',area(g.primary,'none','#766c54',1.7),false)
+ }
+ const photo=r.camera,from=xy([photo.position[0],photo.position[2]]),to=xy([photo.look[0],photo.look[2]])
+ let dx=from[0]-to[0],dy=from[1]-to[1],d=Math.max(.002,Math.hypot(dx,dy));dx/=d;dy/=d
+ const bearing='translate('+to[0]+' '+to[1]+') rotate('+(Math.atan2(dy,dx)*180/Math.PI)+')'
+ add('eye','拍摄方向','#6e4870','<g transform="'+bearing+'"><path d="M148 0H64 M86 -14L60 0 86 14" fill="none" stroke="#6e4870" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>',!junction)
+ let scale=[1,2,5,10,20,25,50,100].filter(m=>m*k<186).pop()||1
+ const dec='<g font-family="Microsoft YaHei" font-size="23" fill="#173735"><path d="M849 21L832 73 849 62 866 73Z" fill="#173735"/><text x="849" y="105" text-anchor="middle">北</text><rect x="15" y="559" width="'+(scale*k+34)+'" height="68" rx="5" fill="#fffef7de"/><path d="M32 601v10h'+(scale*k)+'v-10" stroke="#203d38" stroke-width="4" fill="none"/><text x="32" y="592">'+scale+' m</text></g>'
+ $('vector').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 640" role="img" aria-label="来源与采用数据局部叠合">'+base+layers.map(q=>'<g id="g'+q.id+'" visibility="'+(q.on?'visible':'hidden')+'">'+q.code+'</g>').join('')+dec+'</svg>'
+ $('layers').innerHTML=layers.map(q=>'<label><input type="checkbox" data-target="g'+q.id+'" style="accent-color:'+q.color+'" '+(q.on?'checked':'')+'>'+q.name+'</label>').join('')
+}
+function rail(){
+ let f=$('filter').value
+ visible=slots.filter(t=>t.j.zone===region&&(!f||tests[f](t)))
+ if(!visible.some(p=>p.id===selection)&&visible.length)selection=visible[0].id
+ $('list').innerHTML=visible.length?visible.map(t=>'<button data-id="'+t.id+'" aria-pressed="'+(t.id===selection)+'"><b>'+t.id+'</b><span>'+esc(t.j.title)+'</span>'+(tests.edit(t)?'<em></em>':'')+'</button>').join(''):'<div id="empty">当前区域没有该类调整。</div>'
+ for(const b of document.querySelectorAll('[data-z]'))b.setAttribute('aria-pressed',b.dataset.z===region)
+ let s=YC.summary[region]
+ $('info').innerHTML=(region==='W'?'老城':'新城')+'　'+s.j+' 路口　/　'+s.b+' 楼体<br>未采用分支 '+s.missing+'　新增 '+s.added+'<br>轮廓明显裁剪 '+s.cut+'　调层 '+s.changed+'<br><br>街区坐标以米表示。路口图北向上，楼体照片从斜上方取景。关闭图层可分开看来源。'
+ if(!visible.length){$('workspace').hidden=true;return}
+ $('workspace').hidden=false
+ chosen=visible.find(t=>t.id===selection)||visible[0]
+ draw()
+}
+function draw(){
+ const t=chosen,b=t.b,j=t.j,m=which==='J',r=m?j:b
+ $('num').textContent=(region==='W'?'老城':'新城')+'　/　'+r.id+'　·　'+r.kind+'　　'+(visible.indexOf(t)+1)+' / '+visible.length
+ $('heading').textContent=r.title
+ $('frame').src=r.photo;$('frame').alt=r.id+' · '+r.title+' · 游戏实拍'
+ document.querySelectorAll('[data-which]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.which===which))
+ plate(r)
+ $('metrics').innerHTML=m?metric([[r.raw.length,'源路段号'],[r.roads.length,'采用路段号'],[r.miss.length,'缺少的源分支'],[r.added.length,'估绘补路']]):metric([[pct(r.iou),'与采用源交并比'],[num(r.h)+' m','主体估高'],[r.orig_f===r.floors?r.floors:r.orig_f+' → '+r.floors,'估计层数'],[num(r.difference,3)+' m','轮廓重心位移']])
+ const grid=m?row([['相交路名',j.names||'无原名'],['名称依据',j.where],['原路段号',list(j.raw)],['采用路段号',list(j.roads)],['步行路段',list(j.walk)],['缺少 / 补入',list(j.miss)+' / '+list(j.added)],['源连接点',list(j.source_nodes)]]):row([['来源',b.source+' · '+b.uid],['所在街区',b.block],['建模方法',b.use],['原面 / 采用面',num(b.original)+' / '+num(b.adopted)+' ㎡'],['EAB 对应号',b.eab<0?'没有相交面':b.eab+' · 最大交并比 '+pct(b.eab_iou)],['楼高处理',b.rule],['CNBH 估算',b.cnbh>0?b.cnbh+' m':'无有效值'],['GBHM 像元',b.gbhm_count?b.gbhm_count+' 个，中位 '+b.gbhm50+' m，80 分位 '+b.gbhm80+' m':'无有效值'],['靠近路段',b.near+' · 按估计路宽计算最近净距 '+b.edge_distance+' m']])
+ $('notes').innerHTML='<div class="commentary"><section><h3>复看记录</h3><p>'+esc(r.round2)+'</p></section><section><h3>实景仍待确认</h3><p>'+esc(r.todo)+'</p></section></div><details open><summary>用到的来源与参数</summary>'+grid+'<div class="links"><a href="../覆盖/index.html#'+(m?'R'+String(j.roads[0]).padStart(4,'0')+'-0':b.block)+'">在街区图中查看 ↗</a><a href="'+r.photo+'" target="_blank">原尺寸 PNG ↗</a><a href="../../03_blender/'+(b.block[0]==='W'?'老城':'新城')+'/'+b.block+'.blend">'+b.block+'.blend ↗</a></div></details><details><summary>第一轮观察与参考　'+esc(r.reference)+'</summary><p>首轮画面　'+esc(r.round1)+'</p>'+refs(r.reference)+'</details>'
+ try{history.replaceState(null,'','#'+r.id)}catch(e){}
+}
+function jump(id){
+ let t=slots.find(v=>v.id===id.slice(0,3));if(!t)return
+ selection=t.id;region=t.j.zone;which=id.endsWith('B')?'B':'J'
+ if(!visible.includes(t))$('filter').value=''
+ rail()
+ const btn=$('list').querySelector('[aria-pressed=true]');if(btn)btn.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+function step(n){if(!visible.length)return;jump(visible[(visible.indexOf(chosen)+visible.length+n)%visible.length].id+which)}
+$('layers').onchange=e=>$(e.target.dataset.target).setAttribute('visibility',e.target.checked?'visible':'hidden')
+$('filter').onchange=rail
+$('photo').onclick=()=>{$('full').src=$('frame').src;$('zoom').showModal()}
+$('zoom').onclick=()=>$('zoom').close()
+document.onclick=e=>{
+ const v=e.target.closest('button')?.dataset;if(!v)return
+ if(v.z){region=v.z;selection=region+'01';rail();$('list').scrollTop=0}
+ if(v.step)step(Number(v.step))
+ if(v.id)jump(v.id+which)
+ if(v.which){which=v.which;draw()}
+}
+document.addEventListener('keydown',e=>{
+ if($('zoom').open||e.target.matches('select,input'))return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){step(e.key==='ArrowLeft'?-1:1);e.preventDefault()}
+ else if(/^[jb]$/i.test(e.key))jump(selection+e.key.toUpperCase())
+})
+const initial=location.hash.slice(1).toUpperCase()
+if(slots.some(t=>t.id===initial.slice(0,3)))jump(initial);else rail()
+window.addEventListener('hashchange',()=>jump(location.hash.slice(1)))
+</script></body></html>

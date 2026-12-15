@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>永城 · 双城街区图</title>
+<style>
+:root{--pine:#123b39;--sea:#216b61;--brick:#bc482e;--page:#f7f5eb;--mute:#596c67;--border:#d5d8ce;--serif:"STZhongsong","Songti SC","SimSun",serif}
+*{box-sizing:border-box}button,select,input{font:inherit;color:inherit}html,body{margin:0;height:100%;background:var(--page);color:var(--pine);font:14px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}a{color:var(--sea);text-underline-offset:4px}button,a,select{cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #db783c;outline-offset:1px}
+body{display:grid;grid-template-rows:70px minmax(0,1fr)}header{display:flex;justify-content:space-between;align-items:center;background:#123534;padding:0 27px;color:#f7f3e5;gap:16px}
+h1,h2,h3,p,ul{margin:0}h1,h2{font-family:var(--serif)}h1{font-size:24px;letter-spacing:2px;display:flex;align-items:center;gap:13px}h1 i{font:600 11px/1.2 sans-serif;color:white;padding:4px 3px;border:1px solid #ebac82;background:#ad3823;letter-spacing:0;border-radius:2px;writing-mode:vertical-lr}header span{color:#cfded5;font:12px/1.2 "Segoe UI",sans-serif;letter-spacing:2px}
+nav,nav a{display:flex;gap:20px;color:#efeede;align-items:center;font-size:13px;text-decoration:none}nav a:hover{text-decoration:underline}main{display:grid;grid-template-columns:345px minmax(0,1fr);min-height:0}
+aside{display:flex;flex-direction:column;min-height:0;background:#fffdf6;box-shadow:2px 0 18px #0a392315;z-index:2}
+form{padding:20px 20px 15px;border-bottom:1px solid var(--border);position:relative}
+label.small{display:block;font-size:12px;letter-spacing:1px;color:#4c6860;margin-bottom:7px;font-weight:600}
+.find{display:flex;gap:6px}input,select,button{background:white;border:1px solid #cad0c7;border-radius:5px;padding:8px 11px;min-width:0}
+input{flex:1}input::placeholder{color:#76817d}
+button:hover,select:hover{border-color:var(--sea);background:#f4f2e6}
+button.primary{background:var(--sea);color:white;border:1px solid var(--sea)}
+button.primary:hover{background:var(--pine)}
+#hits{position:absolute;left:20px;right:20px;top:95px;max-height:min(410px,53vh);overflow:auto;z-index:4;background:white;box-shadow:0 12px 30px #0b222533;border-radius:6px;padding:4px}
+#hits:empty{display:none}#hits button{display:flex;flex-direction:column;width:100%;text-align:left;border:0;border-bottom:1px solid #e3e8da;border-radius:0;font-size:14px}
+.filters{display:flex;gap:8px;margin:12px 0 0}.filters select{flex:auto;padding:7px 5px;background:#f7f7f0;font-size:13px}
+article{flex:1;overflow:auto;min-height:0;padding:18px 21px 25px;scrollbar-width:thin}
+h2{font-size:27px;line-height:1.42;margin:4px 0 12px;letter-spacing:1px}h3{font-size:15px;margin:19px 0 8px}p{font-size:13px;color:#425c56;margin:7px 0 10px;line-height:1.77}
+.kicker{display:flex;align-items:center;gap:7px;justify-content:space-between;font-size:11px;letter-spacing:1px;color:var(--sea);font-weight:bold}
+.kicker button{padding:1px 7px;font-weight:400;font-size:12px;letter-spacing:0}
+.numbers{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border);border-top:1px solid var(--border);margin:13px 0}
+.numbers div{padding:10px 0}.numbers div:nth-child(2n){padding-left:15px;border-left:1px solid var(--border)}.numbers div:nth-child(n+3){border-top:1px solid var(--border)}.numbers strong{display:block;font-size:23px;letter-spacing:.2px;line-height:1.36;font-family:Georgia,"Segoe UI",sans-serif;font-weight:500;font-variant-numeric:tabular-nums}.numbers small,small{display:block;color:var(--mute);font-size:12px}
+.key{display:flex;gap:8px;flex-wrap:wrap}
+.key button,.rows button,.rows a{width:100%;border:none;border-radius:0;font-size:13px;text-align:left;display:flex;align-items:center;gap:9px;background:none;padding:4px 1px;text-decoration:none;color:var(--pine)}
+.key button:hover,.rows button:hover,.rows a:hover{background:#e4ede2}
+.key b,.rows b{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px;font-weight:500}
+.key i,.rows i{width:14px;height:14px;display:inline-block;flex-shrink:0;border:1px solid #526e671f;border-radius:3px}.rows button,.rows a{padding:8px 2px;border-bottom:1px solid #e5e5db;justify-content:space-between;flex-wrap:wrap}.rows span{font-weight:600}
+.rows label{font-size:12px}
+.rows summary{cursor:pointer;margin:11px 0 5px}
+.callout{padding:10px 13px;background:#f4eedf;margin:12px 0;border-left:3px solid #bb582c;font-size:12px;line-height:1.7}
+.source{font-size:12px;color:var(--mute);line-height:1.6}
+.short{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 0}.short a,.short button{font-size:12px;padding:5px 8px;border-radius:4px;border:1px solid #b7c8bd;text-decoration:none;color:var(--sea);background:transparent}.short button:hover,.short a:hover{background:#e4efe7}
+footer{padding:13px 20px;font-size:11px;color:#65736d;border-top:1px solid var(--border)}
+#map{position:relative;isolation:isolate;background:#eaeae1;overflow:hidden}
+canvas{position:absolute;width:100%;height:100%;inset:0;cursor:grab;touch-action:none;outline:none}
+canvas.active{cursor:grabbing}
+.bar,.zoom,.switch,.status{position:absolute;box-shadow:0 3px 16px #183a3622;background:#fffef6ed;border-radius:7px;border:1px solid #66807830;display:flex;align-items:center;gap:4px;padding:4px;max-width:calc(100% - 36px)}
+.bar{top:18px;left:18px;flex-wrap:wrap}.bar button,.zoom button,.switch button{border:0;border-radius:4px;font-size:13px;padding:7px 13px;line-height:1.4;white-space:nowrap;background:none}
+.bar button[aria-pressed=true],.switch button[aria-pressed=true]{color:white;background:var(--sea)}
+.bar button:hover,.zoom button:hover,.switch button:hover{box-shadow:inset 0 0 0 1px var(--sea)}
+.bar select{border:none;background:none;font-size:13px;padding:4px;max-width:188px}.zoom{right:18px;bottom:68px;flex-direction:column}.zoom button{font-size:19px;width:39px;padding:6px 3px}.zoom button:last-child{font:13px/2 inherit}
+.switch{bottom:18px;left:18px;flex-wrap:wrap}.switch button{padding:7px 9px}
+.status{bottom:18px;right:18px;font-size:11px;color:#4b625a;padding:8px 12px;max-width:300px}
+#tooltip{z-index:3;position:absolute;pointer-events:none;background:#132f2fef;color:#fffef3;padding:7px 12px;border-radius:6px;font-size:12px;max-width:240px;box-shadow:0 4px 12px #193a3922}
+#tooltip:empty{display:none}
+#scale{position:absolute;right:26px;top:21px;pointer-events:none;color:var(--pine);text-shadow:0 0 5px #fff;font-size:11px;text-align:right;font-weight:bold}
+#scale::before{content:'▲ 北';display:block;font-size:14px;letter-spacing:3px;margin-bottom:6px}#barline{border:solid var(--pine);border-width:0 2px 2px;height:6px}
+@media(max-width:1020px){main{grid-template-columns:304px minmax(0,1fr)}header span,.status{display:none}.bar{max-width:calc(100% - 102px)}.bar button{padding:6px}.bar select{max-width:152px}nav{gap:12px}.switch button{padding:6px}.zoom{bottom:112px}.bar{top:12px;left:12px}}
+@media(max-width:735px){body{grid-template-rows:54px minmax(0,1fr)}header{padding:0 13px;gap:4px}h1{font-size:18px;gap:8px}h1 i{font-size:9px}nav,nav a{font-size:12px;gap:11px}nav a:nth-child(n+3){display:none}main{display:flex;flex-direction:column-reverse}#map{flex:1}aside{height:43%;min-height:200px}.switch{bottom:8px;left:9px;gap:0}.switch button{font-size:12px;padding:6px 8px}.zoom{right:8px;bottom:59px;padding:2px;gap:1px}.zoom button{padding:2px;width:29px}.bar{gap:1px;padding:3px}.bar button,.bar select{font-size:12px}#scale{right:12px;top:15px}.bar select{max-width:128px}form{display:flex;gap:5px;flex-wrap:wrap;padding:8px 12px}form label.small,footer{display:none}.find{flex:1;min-width:151px}.find input{width:100%}.find input,.find button,.filters select{font-size:12px;padding:6px}.find button{white-space:nowrap}.filters{margin:0;gap:3px}.filters select{max-width:85px}#hits{top:46px;max-height:29vh;left:12px;right:12px}article{padding:10px 15px 25px}.numbers{grid-template-columns:repeat(4,1fr)}.numbers strong{font-size:18px}.numbers div:nth-child(n+1){border:none;padding:5px}.numbers small{font-size:10px}h2{font-size:23px;margin-bottom:5px}}
+</style>
+</head>
+<body>
+<header><h1><i>双城</i> 永城街区图 <span>YONGCHENG &nbsp; / &nbsp; 01</span></h1>
+<nav><a href="../机位/index.html">昼暮对照</a><a href="../抽查/index.html">抽查记录</a><a href="范围图.png" target="_blank">范围图</a><a href="街区覆盖.csv" download>街区表 ↓</a><a href="逐段道路.csv" download>道路表 ↓</a></nav></header>
+<main><aside>
+<form id="findform"><label class="small" for="q">查找街区、道路、地标或店铺</label><div class="find"><input id="q" placeholder="如 W027、文化路、崇法寺塔" autocomplete="off" type="search"><button class="primary">定位</button></div>
+<div id="hits" aria-live="polite"></div>
+<div class="filters"><select id="zone" aria-label="区域"><option value="">全部区域</option><option value="W">老城</option><option value="L">联络路</option><option value="E">新城</option></select><select id="category" aria-label="街区类型"><option value="">所有街区</option></select></div>
+</form>
+<article id="detail" aria-live="polite"></article>
+<footer>仅供本地游戏制作与查看，无法用于现实导航。<br>© OpenStreetMap contributors · Overture Maps<br>Qian Shi et al.　/　ODbL 1.0　/　CC BY 4.0</footer>
+</aside>
+<section id="map" aria-label="双城游戏示意图">
+<canvas id="scene" tabindex="0" aria-label="拖动平移，滚轮缩放。可用方向键和加减键浏览。"></canvas>
+<div class="bar"><button data-mode="district" aria-pressed="true">片区</button><button data-mode="type" aria-pressed="false">建模状态</button><button data-mode="floors" aria-pressed="false">估计层数</button><button data-mode="road" aria-pressed="false">路段</button><select id="drive" aria-label="显示路线"><option value="">不显示试驾路线</option></select></div>
+<div id="scale"><span id="meter"></span><div id="barline"></div></div>
+<div class="zoom"><button id="plus" title="放大" aria-label="放大">+</button><button id="minus" title="缩小" aria-label="缩小">−</button><button id="reset" title="全图" aria-label="全图">⌂</button></div>
+<div class="switch"><button data-layer="house" aria-pressed="true">楼体</button><button data-layer="label" aria-pressed="true">地点</button><button data-layer="id" aria-pressed="false">街区号</button><button data-layer="store" aria-pressed="false">开间</button><button data-layer="camera" aria-pressed="false">机位</button></div>
+<div class="status" id="pointer">滚轮缩放　·　拖动平移　·　点选查看</div>
+<div id="tooltip"></div>
+</section></main>
+<script src="数据.js"></script><script>
+'use strict'
+const $=x=>document.getElementById(x),cn=n=>Number(n).toLocaleString('zh-CN'),format=(x,p=1)=>Number(x).toLocaleString('zh-CN',{maximumFractionDigits:p}),esc=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))
+const marks=YC.places,route=YC.routes,blocks=YC.blocks,roads=YC.roads,cl=YC.labels,meta=YC.meta,names=YC.zones,colors={landmark:'#d99566',group:'#e3bd78',house:'#b9cec1',transport:'#d4d7cc',water:'#81b1bd',garden:'#9fbc84',check:'#cd816d'},areas={W:'#eac9ad',L:'#e7d6a4',E:'#c4dbd3'},heights=['#dbcca6','#c19760','#58988c','#266761','#123c40'],br='#f8f6ee'
+const sc=$('scene'),ctx=sc.getContext('2d',{alpha:false}),zoomState={x:780,y:-675,k:.065},layers={house:true,label:true,store:false,id:false,camera:false},selectors={type:'',zone:''}
+const dictionary=new Map(),byid=new Map(),roadsById=new Map(),drawn=[],houseIndex=[],searchIndex=[]
+let mode='district',selected=null,width=0,height=0,ratio=1,pending=0,exact=0,filtered=[],dragging=false
+function add(id,name,note,kind,obj){const q={id,name,note,kind,obj};dictionary.set(id,q);searchIndex.push(q);return q}
+for(const p of marks)add('place-'+p.id,p.name,p.area+' · 游戏地点','place',p)
+for(const b of blocks){
+ byid.set(b.id,b);add(b.id,b.id,names[b.z]+' · '+cl[b.type]+' · '+b.count+' 条轮廓','block',b)
+ for(const f of b.facades){f.parent=b.id;add(f.id,f.name,f.id+' · '+f.road,'store',f)}
+ for(const h of YC.houses[b.id]||[])houseIndex.push([h,b])
+}
+for(const r of roads){roadsById.set(r.id,r);add(r.id,r.name||'未命名路段',r.id+' · '+r.kind+' · '+r.mode,'road',r)}
+for(const c of YC.cameras)add('cam-'+c.id,c.title,'机位 '+c.id,'camera',c)
+for(const [k,t] of Object.entries(cl))$('category').add(new Option(t,k))
+for(const t of route)$('drive').add(new Option(t.name+' · '+(t.m/1000).toFixed(2)+' km',t.id))
+$('drive').value='east'
+const pos=(p)=>[(p[0]-zoomState.x)*zoomState.k+width*.5,(p[1]-zoomState.y)*zoomState.k+height*.5],inv=(x,y)=>[(x-width*.5)/zoomState.k+zoomState.x,(y-height*.5)/zoomState.k+zoomState.y]
+function request(){if(!pending)pending=requestAnimationFrame(paint)}
+function resize(){const r=sc.getBoundingClientRect();width=r.width;height=r.height;ratio=Math.min(2,window.devicePixelRatio||1);sc.width=Math.round(width*ratio);sc.height=Math.round(height*ratio);if(!exact)fit();request()}
+function center(p,k){zoomState.x=p[0];zoomState.y=p[1];zoomState.k=Math.min(19,Math.max(.013,k));exact=1;request()}
+function fit(r=[-5850,-5570,7450,4220]){
+ let k=Math.min((width-40)/(r[2]-r[0]+1),(height-112)/(r[3]-r[1]+1))
+ center([(r[0]+r[2])*.5,(r[1]+r[3])*.5-4/Math.max(.01,k)],Math.max(.013,k))
+}
+function scaleAt(x,y,f){const [a,b]=inv(x,y);let k=Math.min(19,Math.max(.013,zoomState.k*f));center([a-(x-width*.5)/k,b-(y-height*.5)/k],k)}
+function shape(a,closed=true){if(!a.length)return;ctx.moveTo(a[0][0],a[0][1]);for(let i=1;i<a.length;i++)ctx.lineTo(a[i][0],a[i][1]);if(closed)ctx.closePath()}
+function poly(rings,color,edge,lw){
+ ctx.beginPath();for(let g of rings)shape(g)
+ if(color){ctx.fillStyle=color;ctx.fill('evenodd')}
+ if(edge){ctx.strokeStyle=edge;ctx.lineWidth=lw;ctx.stroke()}
+}
+function line(g,color,w){ctx.beginPath();shape(g,false);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()}
+const within=(p,b)=>p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3],over=(a,b)=>a[0]<=b[2]&&a[2]>=b[0]&&a[1]<=b[3]&&a[3]>=b[1]
+const eligible=b=>(!selectors.type||b.type===selectors.type)&&(!selectors.zone||b.z===selectors.zone)
+function anchor(p,id,color,text,dy=0,force=false){
+ const [x,y]=pos(p)
+ if(x<0||x>width||y<0||y>height)return
+ ctx.font='600 12px "Microsoft YaHei UI",sans-serif';ctx.textBaseline='middle';ctx.textAlign='center'
+ let w=ctx.measureText(text).width+16
+ let h=23;const ox=Math.min(width-w*.5-4,Math.max(w*.5+4,x))
+ let a=dy||-22,box=[ox-w/2,y+a-h/2,ox+w/2,y+a+h/2]
+ if(drawn.some(q=>over(box,q.box))&&!force){if(!dy)return anchor(p,id,color,text,22);a=0}
+ ctx.strokeStyle='#fffdf5';ctx.fillStyle=color;ctx.lineWidth=1.7
+ ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fill();ctx.stroke()
+ if(!a){drawn.push({id,box:[x-5,y-5,x+5,y+5]});return}
+ ctx.beginPath();ctx.roundRect(ox-w/2,y+a-h/2,w,h,4);ctx.fill();ctx.lineWidth=1;ctx.stroke()
+ ctx.fillStyle='white';ctx.fillText(text,ox,y+a+1)
+ drawn.push({id,box})
+}
+function paint(){
+ pending=0
+ const k=zoomState.k,rect=[...inv(-80,-80),...inv(width+80,height+80)]
+ drawn.length=0
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#ebebe2';ctx.fillRect(0,0,width,height)
+ ctx.save();ctx.translate(width*.5,height*.5);ctx.scale(k,k);ctx.translate(-zoomState.x,-zoomState.y);ctx.lineJoin='round';ctx.lineCap='round'
+ for(const group of YC.rim)poly(group,'#d8dbcf')
+ for(const group of YC.limits)poly(group,'#f7f3e6')
+ const keep=blocks.filter(b=>over(b.box,rect))
+ for(const b of keep){
+   const active=eligible(b)
+   const color=active?(mode==='district'?areas[b.z]:mode==='type'?colors[b.type]:'#e3e5d9'):'#daded4'
+   poly(b.g,color,k>.6||layers.id?'#8ba294':null,.5/k)
+ }
+ if(mode!=='type')for(const q of YC.green)poly(q,'#afc791')
+ for(const group of YC.water)poly(group,'#85b4c0')
+ if(layers.house&&k>.021){
+   let shade=null
+   for(const b of keep){
+     let active=eligible(b)
+     for(const h of YC.houses[b.id]||[]){
+       if(!within(h[0][0],rect)&&k<.7)continue
+       let f=h[2]
+       shade=mode==='floors'?heights[f<3?0:f<6?1:f<10?2:f<19?3:4]:mode==='district'?(b.z==='W'?'#a38369':h[1]>27?'#46675e':'#77948b'):mode==='type'?'#233b343d':'#aeb7ab'
+       if(!active)shade='#abb3ac55'
+       poly([h[0]],shade,k>1.55?'#425d5566':null,.56/k)
+     }
+   }
+ }
+ const showing=roads.filter(r=>over(r.bounds,rect))
+ for(const r of showing)line(r.line,'#c5c9b990',Math.max(1.2/k,r.w+r.side*2))
+ for(const r of showing){
+   let shade=mode==='road'?(r.mode==='步行'?'#cf8154':!r.nav?'#998a88':r.mode==='单向'?'#5c8099':'#2d6d67'):'#fffdf3'
+   line(r.line,shade,Math.max((mode==='road'?1.65:.82)/k,r.w))
+ }
+ for(const group of YC.limits)poly(group,null,'#326964',1.3/k)
+ if(layers.store||k>1.65)for(const b of keep)for(const s of b.facades){ctx.fillStyle='#b94b2e';ctx.beginPath();ctx.arc(...s.p,Math.max(1.7/k,1.2),0,2*Math.PI);ctx.fill()}
+ const trail=route.find(t=>t.id===$('drive').value)
+ if(trail){line(trail.g,'#fff9eb',5.5/k);line(trail.g,'#bd4829',3.35/k)}
+ if(selected){
+   let q=selected.obj
+   if(selected.kind==='block')poly(q.g,'#fae7aa6b','#ab3e21',2.75/k)
+   if(selected.kind==='road'){line(q.line,'#fff',Math.max(6/k,q.w+3/k));line(q.line,'#d74e28',Math.max(3/k,q.w))}
+   if(selected.kind==='building')poly([q.h[0]],'#eb934e9c','#7c2919',2.2/k)
+ }
+ ctx.restore()
+ if(layers.id)for(const b of keep){if(!eligible(b)||b.area*k*k<780)continue;anchor(b.xy,b.id,'#3c6259',b.id)}
+ if(k>.24){
+   let seen=new Set()
+   for(const r of showing){
+     if(!r.name||r.m*k<75||seen.has(r.name)||mode==='type')continue
+     const j=Math.trunc(r.line.length/2),p=r.line[j-1],q=r.line[j]
+     const cx=pos([(p[0]+q[0])/2,(p[1]+q[1])/2])
+     if(!within(cx,[0,60,width,height-50]))continue
+     seen.add(r.name);ctx.font='600 12px Microsoft YaHei';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#fffdf0';ctx.fillStyle='#41544e';ctx.strokeText(r.name,...cx);ctx.fillText(r.name,...cx)
+   }
+ }
+ if(layers.label){
+   const order=['arch','avenue','tower','arena','bridge','river','lake','loop','square','market','moat','donggate']
+   for(const k0 of order){const p=marks.find(q=>q.id===k0);if(!p||k<.17&&['moat','square','market','donggate'].includes(p.id))continue;anchor(p.p,'place-'+p.id,'#1b4540',p.name)}
+ }
+ if(layers.camera)for(const c of YC.cameras)anchor([c.position[0],c.position[2]],'cam-'+c.id,'#8e5341',c.id)
+ if(layers.store&&k>2.6)for(const b of keep)for(const f of b.facades)anchor(f.p,f.id,'#98502e',f.name)
+ if(selected&&(selected.obj.p||selected.kind==='camera')){const p=selected.obj;anchor(p.p||[p.position[0],p.position[2]],selected.id,'#b74226',selected.name,-25,true)}
+ let value=[.5,1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].filter(v=>v*k<(width<600?60:95)).pop()||.5
+ $('barline').style.width=value*k+'px';$('meter').textContent=value>=1000?value/1000+' km':value+' m'
+}
+
+const out=$('detail'),kicker=msg=>'<div class="kicker">'+esc(msg)+'<button data-back>全部街区</button></div>'
+const nums=values=>'<div class="numbers">'+values.map(([n,t])=>'<div><strong>'+esc(n)+'</strong><small>'+esc(t)+'</small></div>').join('')+'</div>'
+const chip=(id,l,n='')=>'<button data-item="'+esc(id)+'"><span>'+esc(l)+'</span><small>'+esc(n)+'</small></button>'
+const m2=x=>format(x/10000,2)
+const note=t=>'<div class="callout">'+esc(t)+'</div>'
+function overview(){
+ const set=blocks.filter(eligible)
+ let view=selectors.zone||selectors.type
+ const totals=set.reduce((a,b)=>[a[0]+b.area,a[1]+b.count,a[2]+b.facades.length],[0,0,0])
+ const key=Object.entries(cl).map(([k,l])=>'<button data-filter="'+k+'"><i style="background:'+colors[k]+'"></i>'+l+'<b>'+blocks.filter(b=>b.type===k&&(!selectors.zone||b.z===selectors.zone)).length+'</b></button>').join('')
+ let t='<div class="kicker">YONGCHENG　/　'+(view?'分区查看':'范围与复核')+'</div><h2>'+(names[selectors.zone]||'双城')+' · '+(cl[selectors.type]||'街区总览')+'</h2>'
+ t+=nums([[set.length,'编号街区'],[format((view?totals[0]:meta.area)*.000001,3),'平方公里'],[cn(totals[1]),'区内建筑轮廓'],[cn(totals[2]),'细作开间']])
+ if(!view)t+='<p>从牌坊街到东方大道，骑摩托约 10.18 公里。红线沿沱河桥向北，过环岛进入欧亚路。点选街区可查看轮廓和待确认的细节。</p>'
+ if(mode==='floors')t+='<h3>楼层估计</h3><div class="key">'+['1–2 层','3–5 层','6–9 层','10–18 层','19 层及以上'].map((s,i)=>'<button disabled><i style="background:'+heights[i]+'"></i>'+s+'</button>').join('')+'</div>'
+ else if(mode==='road')t+='<h3>游戏道路</h3><div class="key">'+['双向','单向','步行','导航主图之外'].map((s,i)=>'<button disabled><i style="background:'+['#2d6d67','#5c8099','#cf8154','#998a88'][i]+'"></i>'+s+'</button>').join('')+'</div><p>用鼠标点选一段路，可查看测点和净空。未按街道核查现实通车情况。</p>'
+ else if(mode==='district'&&!view)t+='<div class="key">'+Object.entries(names).reverse().map(([k,x])=>'<button data-zone="'+k+'"><i style="background:'+areas[k]+'"></i>'+x+'<b>'+meta.zone[k].街区+' 块</b></button>').join('')+'</div>'
+ if(view)t+='<div class="short"><button data-back>清除筛选</button><button data-reset>查看全图</button></div><h3>结果　'+set.length+'</h3><div class="rows">'+set.map(b=>chip(b.id,b.id,cl[b.type]+' · '+b.count+' 条')).join('')+'</div>'
+ else t+='<h3>按建模状态查看</h3><div class="key">'+key+'</div>'+note('普通楼体按开放轮廓和区域高度估算。未逐栋、逐店实勘。空地待核表示没有足够的楼体资料，实地可能已有建筑。')+'<div class="short"><a href="覆盖说明.md">阅读统计口径</a><a href="优先补查.csv" download>补查表 ↓</a><a href="受限点组.csv" download>受限点 ↓</a><a href="../../01_reference/实景与依据.md">实景索引</a></div>'
+ out.innerHTML=t;out.scrollTop=0
+}
+function details(item){
+ if(!item){overview();return}
+ let q=item.obj,t=''
+ if(item.kind==='block'){
+   t=kicker(names[q.z]+' / '+cl[q.type])+'<h2>'+q.id+'　'+m2(q.area)+' <small style="display:inline">公顷</small></h2>'
+   if(q.landmarks.length)t+='<p><b>'+q.landmarks.map(esc).join(' · ')+'</b></p>'
+   t+=nums([[cn(q.count),'采用轮廓'],[cn(q.edited),'分组或独立估模'],[cn(q.facades.length),'细作开间'],[format(q.elev,1),'最高楼体估值 m']])
+   if(q.uses)t+='<p>用地标记　'+esc(q.uses)+'</p>'
+   t+='<p>路床 '+cn(q.surface[0])+' ㎡　水面 '+cn(q.surface[1])+' ㎡<br>绿地及农地 '+cn(q.surface[2])+' ㎡　其余含建筑 '+cn(q.surface[3])+' ㎡</p>'
+   if(q.trees||q.cars)t+='<p>宅间估设停车 '+q.cars+' 辆，乔木 '+q.trees+' 株。</p>'
+   t+=note(q.why)
+   t+='<div class="short"><a href="../../03_blender/'+esc(q.file)+'">'+esc(q.id)+'.blend ↗</a><a href="../../03_blender/街区索引.csv" download>编辑索引 ↓</a>'+q.audit.map(c=>'<a href="../抽查/index.html#'+c+'">'+c+' 抽查 ↗</a>').join('')+'</div>'
+   if(q.facades.length)t+='<h3>开间 · '+format(q.fw,2)+' m</h3><p class="source">各间宽度求和。店名和经营内容均为原创。</p><div class="rows">'+q.facades.map(f=>chip(f.id,f.name,f.id)).join('')+'</div>'
+   if(q.roads.length)t+='<h3>相交或接边的路段</h3><div class="rows">'+q.roads.map(id=>chip(id,roadsById.get(id)?.name||'未命名',id)).join('')+'</div>'
+ }else if(item.kind==='road'){
+   t=kicker(names[q.zone]+' / '+q.id)+'<h2>'+esc(item.name)+'</h2><p>'+esc(q.kind)+'　'+q.mode+'　·　'+esc(q.source)+'</p>'
+   t+=nums([[cn(q.m),'路段长度 m'],[q.w,'估计路宽 m'],[cn(q.checks),'净空采样点'],[cn(q.nav),'导航主图内 m']])
+   t+='<h3>游戏碰撞检查</h3><p>'+esc(q.result)+'</p><div class="rows">'+q.bad.map((v,i)=>'<div style="display:flex;justify-content:space-between;padding:5px 0">'+['步行','摩托','轿车'][i]+'受限长度<b>'+(v==null?'未测':v+' m')+'</b></div>').join('')+'</div>'
+   t+='<p>来源桥标 '+q.bridge+' 处，水面相交 '+q.water+' 段。单侧人行带估宽 '+q.side+' m。</p>'+note('游戏净空按行进方向采样。道路宽度、桥梁、单行与转向均未逐段实查。')
+   t+='<h3>相接街区</h3><div class="rows">'+blocks.filter(b=>b.roads.includes(q.id)).map(b=>chip(b.id,b.id,cl[b.type])).join('')+'</div>'
+ }else if(item.kind==='place'){
+   t=kicker(q.area+' / 游戏地点')+'<h2>'+esc(q.name)+'</h2><p>'+esc(q.desc)+'</p><h3>附近街区</h3>'
+   const r=blocks.filter(b=>hitRings(q.p,b.g)||b.landmarks.includes(q.name))
+   t+='<div class="rows">'+r.map(b=>chip(b.id,b.id,cl[b.type])).join('')+'</div>'
+   const near=[...YC.cameras].sort((a,b)=>Math.hypot(a.position[0]-q.p[0],a.position[2]-q.p[1])-Math.hypot(b.position[0]-q.p[0],b.position[2]-q.p[1])).slice(0,4)
+   t+='<h3>附近机位</h3><div class="rows">'+near.map(v=>chip('cam-'+v.id,v.title,v.id)).join('')+'</div><h3>其他地点</h3><div class="rows">'+marks.filter(p=>p!==q).map(a=>chip('place-'+a.id,a.name,a.area)).join('')+'</div>'
+ }else if(item.kind==='store'){
+   t=kicker(q.road+' / '+q.id)+'<h2>'+esc(q.name)+'</h2>'+nums([[q.w,'开间宽度 m'],[q.floors,'估计层数']])+'<p>外墙用色　<span style="display:inline-block;vertical-align:middle;width:23px;height:18px;background:'+q.color+'"></span> '+esc(q.color)+'</p>'+note('原创招牌。街景类型参考 '+q.src+'，没有逐店实拍。')+'<div class="rows">'+chip(q.parent,'所属街区',q.parent)+'</div><div class="short"><a href="../../02_city/edition01/样板开间.csv" download>门面参数表 ↓</a></div>'
+ }else if(item.kind==='building'){
+   t=kicker(q.parent+' / 轮廓号前缀')+'<h2>'+esc(q.h[3])+'</h2>'+nums([[q.h[2],'估计层数'],[cn(q.h[1]),'估计墙高 m']])+'<p>'+esc(q.h[4])+'</p>'+note('轮廓匹配和层数估计可能受屋顶退线、遮挡或合并提取影响。独立地标请以编辑文件为准。')+'<div class="rows">'+chip(q.parent,'所属街区',q.parent)+'</div><div class="short"><a href="../../02_city/edition01/建筑.csv" download>建筑总表 ↓</a></div>'
+ }else if(item.kind==='camera'){
+   t=kicker('拍摄机位 / '+q.id)+'<h2>'+esc(q.title)+'</h2>'+nums([[format(q.position[1],2),'相机高程 m'],[format(q.heading,2)+'°','从北顺时针']])+'<div class="short"><a href="../机位/index.html#'+q.id+'">查看昼暮对照 ↗</a><a href="../../03_blender/机位/'+q.id+'.blend">机位源文件 ↗</a></div>'
+ }
+ out.innerHTML=t;out.scrollTop=0
+}
+function select(item,move=true,persist=true){
+ selected=item;$('hits').innerHTML='';$('tooltip').textContent=''
+ if(move&&item){
+   let p=item.obj
+   if(item.kind==='block')fit(p.box)
+   else if(item.kind==='road')fit(p.bounds)
+   else if(item.kind==='store'){layers.store=true;center(p.p,5)}
+   else if(item.kind==='place')center(p.p,Math.min(width,height)/420)
+   else if(item.kind==='camera')center([p.position[0],p.position[2]],Math.min(width,height)/290)
+   else if(item.kind==='building')center(p.h[0][0],3)
+ }
+ if(persist){let hash=(item&&item.kind!=='building'?item.id:'');try{history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))}catch(e){}}
+ details(item);buttons();request()
+}
+function buttons(){for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode);for(const b of document.querySelectorAll('[data-layer]'))b.setAttribute('aria-pressed',!!layers[b.dataset.layer])}
+function showall(){selectors.type=selectors.zone=$('category').value=$('zone').value='';$('q').value='';select(null);fit();exact=0}
+function filter(){
+ selectors.zone=$('zone').value;selectors.type=$('category').value
+ if(selectors.type)mode='type'
+ let g=blocks.filter(eligible);select(null)
+ if(g.length){let boxes=g.map(b=>b.box);fit([Math.min(...boxes.map(v=>v[0])),Math.min(...boxes.map(v=>v[1])),Math.max(...boxes.map(v=>v[2])),Math.max(...boxes.map(v=>v[3]))])}
+}
+function hit(p,g){let c=false;for(let i=0,j=g.length-1;i<g.length;j=i++){let a=g[i],b=g[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function hitRings(p,gs){return gs.reduce((v,g)=>hit(p,g)?!v:v,false)}
+function picking(x,y,fast=false){
+ const p=inv(x,y),k=zoomState.k
+ for(let n=drawn.length-1;n>=0;n--)if(within([x,y],drawn[n].box))return dictionary.get(drawn[n].id)
+ let b=blocks.find(b=>within(p,b.box)&&hitRings(p,b.g))
+ if(b){
+  if(layers.store||k>1.65)for(const f of b.facades)if(Math.hypot(...[p[0]-f.p[0],p[1]-f.p[1]])*k<Math.max(7,1.4*k))return dictionary.get(f.id)
+  if(layers.house&&k>.48&&mode!=='road'&&!fast)for(const h of YC.houses[b.id]||[])if(hit(p,h[0]))return {kind:'building',obj:{h,parent:b.id},name:h[3]}
+ }
+ if(mode==='road'||!b||k>.4){
+   let best=null,d=mode==='road'?12:4
+   for(const r of roads){
+    let g=r.line,a=r.bounds,margin=d/k+r.w*.5
+    if(p[0]<a[0]-margin||p[0]>a[2]+margin||p[1]<a[1]-margin||p[1]>a[3]+margin)continue
+    for(let j=1;j<g.length;j++){
+     const [u,v]=g[j-1],dx=g[j][0]-u,dy=g[j][1]-v,t=Math.min(1,Math.max(0,((p[0]-u)*dx+(p[1]-v)*dy)/(dx*dx+dy*dy||1)))
+     let dd=(Math.hypot(p[0]-u-dx*t,p[1]-v-dy*t)-r.w*.5)*k
+     if(dd<d){best=r;d=dd}
+    }
+   }
+   if(best)return dictionary.get(best.id)
+ }
+ return b?dictionary.get(b.id):null
+}
+function search(){
+ let s=$('q').value.trim().toLowerCase();filtered=[]
+ if(!s){$('hits').innerHTML='';return}
+ filtered=searchIndex.filter(v=>v.id.toLowerCase().includes(s)||v.name.toLowerCase().includes(s)).sort((a,b)=>Number(b.id.toLowerCase()===s)-Number(a.id.toLowerCase()===s)).slice(0,24)
+ if(/^[a-f0-9]{4,8}$/.test(s))for(let [h,b] of houseIndex){if(h[3].startsWith(s)){
+   let id='h-'+h[3]+'-'+b.id, obj={id,kind:'building',name:h[3],note:b.id+' · '+h[2]+' 层估计',obj:{parent:b.id,h}}
+   dictionary.set(id,obj);filtered.push(obj)
+   if(filtered.length>=24)break
+ }}
+ $('hits').innerHTML=filtered.length?filtered.map(v=>chip(v.id,v.name,v.note)).join(''):'<p style="padding:6px">没有匹配结果。试试 W027 或雪枫路。</p>'
+}
+$('q').oninput=search;$('q').onfocus=search
+$('findform').onsubmit=e=>{e.preventDefault();search();if(filtered.length)select(filtered[0])}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!e.target.closest('form'))$('hits').innerHTML=''
+ if(!b)return
+ const v=b.dataset
+ if(v.item)select(dictionary.get(v.item))
+ else if('back' in v)showall()
+ else if('reset' in v)fit()
+ else if(v.filter){$('category').value=v.filter;filter()}
+ else if(v.zone){$('zone').value=v.zone;filter()}
+ else if(v.mode){mode=v.mode;buttons();if(!selected)overview();request()}
+ else if(v.layer){layers[v.layer]=!layers[v.layer];buttons();request()}
+})
+$('category').onchange=$('zone').onchange=filter
+$('drive').onchange=()=>{request();let t=route.find(t=>t.id===$('drive').value);if(t)fit([Math.min(...t.g.map(s=>s[0]))-55,Math.min(...t.g.map(s=>s[1]))-55,Math.max(...t.g.map(s=>s[0]))+55,Math.max(...t.g.map(s=>s[1]))+55])}
+$('plus').onclick=()=>scaleAt(width/2,height/2,1.66);$('minus').onclick=()=>scaleAt(width/2,height/2,1/1.66);$('reset').onclick=showall
+sc.onwheel=e=>{e.preventDefault();scaleAt(e.offsetX,e.offsetY,Math.exp(-Math.sign(e.deltaY)*.24))}
+sc.ondblclick=e=>{scaleAt(e.offsetX,e.offsetY,1.95)}
+const touches=new Map()
+let start=null,span=0
+sc.onpointerdown=e=>{
+ sc.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.offsetX,e.offsetY])
+ sc.classList.add('active');$('tooltip').textContent=''
+ if(touches.size===1){start=[e.offsetX,e.offsetY,zoomState.x,zoomState.y];dragging=false}
+ if(touches.size>=2){dragging=true;start=null;let [a,b]=touches.values();span=Math.max(.01,Math.hypot(a[0]-b[0],a[1]-b[1]))}
+}
+sc.onpointermove=e=>{
+ let x=e.offsetX,y=e.offsetY
+ if(touches.has(e.pointerId)){
+  touches.set(e.pointerId,[x,y])
+  if(touches.size>=2){let [a,b]=touches.values();let d=Math.max(.01,Math.hypot(a[0]-b[0],a[1]-b[1]));scaleAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/span);span=d}
+  else if(start){let dx=x-start[0],dy=y-start[1];if(Math.hypot(dx,dy)>4)dragging=true;if(dragging)center([start[2]-dx/zoomState.k,start[3]-dy/zoomState.k],zoomState.k)}
+  return
+ }
+ const a=picking(x,y,true),p=inv(x,y)
+ $('pointer').textContent='局部坐标　东 '+format(p[0])+' m　南 '+format(p[1])+' m'
+ let t=$('tooltip');t.textContent=a?(a.kind==='block'?a.id+' · '+cl[a.obj.type]+' · '+a.obj.count+' 条轮廓':a.name+'　'+a.id):''
+ t.style.top=Math.max(3,y-46)+'px';t.style.left=Math.max(3,Math.min(x+9,width-t.offsetWidth-8))+'px'
+}
+sc.onpointercancel=sc.onpointerup=e=>{
+ if(!dragging&&start&&e.type==='pointerup')select(picking(e.offsetX,e.offsetY),false)
+ touches.delete(e.pointerId);start=null
+ if(!touches.size)sc.classList.remove('active')
+}
+sc.onpointerleave=()=>{$('tooltip').textContent=''}
+sc.onkeydown=e=>{
+ const steps={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}
+ let s=steps[e.key]
+ if(s)center([zoomState.x+s[0]*92/zoomState.k,zoomState.y+s[1]*92/zoomState.k],zoomState.k)
+ else if(e.key==='-'||e.key==='+')scaleAt(width/2,height/2,e.key==='-'?.65:1.5)
+ else if(e.key==='Home')showall()
+ else return
+ e.preventDefault()
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('hits').innerHTML='';$('q').blur();select(null,false)}})
+function initHash(){let c=location.hash.slice(1);select(dictionary.get(c)||null,true,false)}
+resize();initHash();new ResizeObserver(resize).observe(sc);window.addEventListener('hashchange',initHash)
+</script></body></html>
