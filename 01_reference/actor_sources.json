@@ -1,0 +1,122 @@
+{
+  "mpfb-2.0.6-rc2.zip": {
+    "url": "https://files2.makehumancommunity.org/releases/mpfb-2.0.6-rc2.zip",
+    "sha256": "bad10664dc3d62b3f3b83f1cc074ff5ac6f3e0a5b91e955009042af45bf33ed9"
+  },
+  "makehuman_system_assets_cc0.zip": {
+    "url": "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107"
+  },
+  "07_01.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/007/07_01.bvh",
+    "sha256": "f8d82ea6ed1aab0cb7d9ee680f476b65471e2322e1da84add8a8527a2cb0b9a2"
+  },
+  "08_04.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/008/08_04.bvh",
+    "sha256": "1acf07634f97a864cb764f4adf22e5ef950ccff32748ea2f62b772bd81010176"
+  },
+  "13_17.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/013/13_17.bvh",
+    "sha256": "5eba9811c5031d661f013e7269233c21878a9b70be0a1a4bed49baaec0161634"
+  },
+  "140_08.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/140/140_08.bvh",
+    "sha256": "70e80d6da7acbbf840eeb0b149715e5668dff0d18b15168d2a1ad82d3de8d30c"
+  },
+  "140_09.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/140/140_09.bvh",
+    "sha256": "f436f560e73b6b67d6afc179bb35d584bbfe2f95b34d5166395bcd2dccda6cc2"
+  },
+  "141_16.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/141/141_16.bvh",
+    "sha256": "d428d2c4fa8873d077537567ad32c95b9687a479a10522d314b203fddea37daf"
+  },
+  "16_01.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_01.bvh",
+    "sha256": "f989be024ec2b26099300707e182c0b96c22fdf7843757f0ba36e75a475c309c"
+  },
+  "16_05.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_05.bvh",
+    "sha256": "a68f6c5e0db8ac7d5c6e7097fc4cb643a8204e0cce45fb66135eba168b518864"
+  },
+  "16_08.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_08.bvh",
+    "sha256": "63cf40ddd89cbe348d8a155d40ed4c1a8b77947a6e57b12bc07dcf556a3b2ed0"
+  },
+  "16_15.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_15.bvh",
+    "sha256": "7459cd4be169477b4e2c629075a9cde9436e37a87cdf4e774574400f4ec942d8"
+  },
+  "16_17.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_17.bvh",
+    "sha256": "91f57b476b9c678239b1d1353bb752acbfc91fa9e564082ccd57b5ab40124619"
+  },
+  "16_19.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_19.bvh",
+    "sha256": "bd5f6f56d52d0b5cd13e657f8cebfc15d70f07f063f6fd1b540ca8778efbce80"
+  },
+  "16_21.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_21.bvh",
+    "sha256": "fa1ac84e2efca453c4cd002b0d908f1e6c1fab4aa237898ac3ee5c80efdddd0e"
+  },
+  "16_31.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_31.bvh",
+    "sha256": "a655ee2e91ee516ccd91523f1537276e39e0b0abaa5cfc7f531c4f2f567d5088"
+  },
+  "16_32.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_32.bvh",
+    "sha256": "85c04d40dafd959d07e910ea97179e72367915050002ade48c7ad21d33803a88"
+  },
+  "16_33.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_33.bvh",
+    "sha256": "e4600cd3ab9bc61ce24d15fd40d07bcd1e8782c0bccc5899a4e8bdc12c97d240"
+  },
+  "16_34.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_34.bvh",
+    "sha256": "63ae6dc70dca57e30edc4647e10a3972a30d59227875f64f3a61e6b5f0369e2c"
+  },
+  "16_35.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_35.bvh",
+    "sha256": "d20d54a9ccebd7aaf4aa6c4d7662c4905d47009401895de216a914edecf287be"
+  },
+  "16_41.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_41.bvh",
+    "sha256": "4a41df6f5c06ae6c5562f8d427c01cb6b73ccc6a6c4afcfe96750a18eb356bf8"
+  },
+  "16_43.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_43.bvh",
+    "sha256": "dd4efb8fe3df03f5a8b76a4d7b78e1f6ddc017dabe63c18d879032450b171fae"
+  },
+  "16_45.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_45.bvh",
+    "sha256": "6c179f799f3b2f766ce41cf962caaae08d9342ce73fc32fbc15648bf6589e872"
+  },
+  "16_55.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_55.bvh",
+    "sha256": "03dae4cf0ce2f0a782f9eabe6ef542ed2c0fb7ed401f702127b452ad5f13b75e"
+  },
+  "16_57.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/016/16_57.bvh",
+    "sha256": "b400e99a6acc63ccf04434a678c82673ad58f93f87bdaac87303c2dc2f775afc"
+  },
+  "38_04.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/038/38_04.bvh",
+    "sha256": "87a31bc216491445d3ece3c07ce0cdb798f7dd7d3f11191ae0452dce6dc12c73"
+  },
+  "69_17.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/069/69_17.bvh",
+    "sha256": "0e95314b76aa94fdb56e600995b19b84572820f55485ddae03221bf828897ee0"
+  },
+  "69_18.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/069/69_18.bvh",
+    "sha256": "aca4dc92e5bf4b72c3b60d0208e4c5b54708d487031f4147d9fb59f57a9420c8"
+  },
+  "82_08.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/082/82_08.bvh",
+    "sha256": "5f3e7cbbd18456914f94f1e87d2da8515361e325467f86e06b0011ba201045de"
+  },
+  "90_18.bvh": {
+    "url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/data/090/90_18.bvh",
+    "sha256": "32a6bcf85820af466fb141f7e05a7131fbb7d0b76a4f7d407379c6f9457cac10"
+  }
+}

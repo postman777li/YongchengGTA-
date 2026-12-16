@@ -100,6 +100,8 @@ func step():
 		midpoint=region.get_center()
 		half=region.size*.5
 		scale0=ui.ZOOM_LEVELS[ui.zoom_level]*minf(region.size.x/1150.,region.size.y/795.)
+	if visible!=active and DisplayServer.get_name()!="headless":
+		get_viewport().msaa_2d=Viewport.MSAA_4X if active else Viewport.MSAA_DISABLED
 	visible=active
 	if not active:return
 	frame+=1

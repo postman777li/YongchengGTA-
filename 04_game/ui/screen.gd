@@ -33,7 +33,7 @@ const ZOOM_LEVELS:=[.067,.091,.139,.21,.32,.49,.73,1.08,1.62,2.43,3.67,5.41]
 const COMMANDS=[
 	["W A S D","步行 / 驾驶"],["鼠标 / 滚轮","环顾 / 视距"],["Shift","奔跑 / 加速"],["空格","跳跃 / 制动"],["F","上下车 / 接管车辆"],["1 / 2","调来两轮车 / 汽车"],["T","辅助驾驶"],["J","定速巡航"],["Tab","回看"],
 	["M","地图 / 双击传送"],["/","地图搜索"],["B","手记 / 活动 / 相册"],["Q","查看地点 / 鸣笛"],["E / 左键","出拳"],["右键","按住防守"],["K","夜航银行 / 放弃"],["U","喝汤恢复体力"],["I / L","接单或结束 / 换漆"],
-	["G","开关路线指引"],["C","切换视角"],["N / Y","昼暮 / 阵雨"],["R","脱困 / 回岸"],["P","拍照模式"],["H","隐藏界面"],["F5","保存进度"],["F11","全屏"],["Esc","暂停 / 返回"]]
+	["G","开关路线指引"],["C","切换视角"],["N / Y","昼夜 / 阵雨"],["R","脱困 / 回岸"],["P","拍照模式"],["H","隐藏界面"],["F5","保存进度"],["F11","全屏"],["Esc","暂停 / 返回"]]
 var game
 var boxes:=[]
 var focus:=0
@@ -347,7 +347,7 @@ func _draw():
 			txt("未找到完整的城区资源",100,212,44,IVORY)
 			txt("请重新解压整个文件夹，保留 EXE 和同名 PCK 文件。",102,296,26,WASH)
 			button("quit","退出",Rect2(105,364,230,56),true)
-	if flash_time>.0 and not game.shutter and game.state in ["play","photo","map","settings","pause"]:
+	if flash_time>.0 and not game.shutter and not (game.state=="play" and hidden_hud or game.state=="photo" and game.photo_hide) and game.state in ["play","photo","map","settings","pause"]:
 		toast()
 	front.sweep()
 	if game.black>.001:draw_rect(Rect2(Vector2.ZERO,size),Color(.021,.043,.047,game.black))
@@ -481,7 +481,7 @@ func settings():
 		["sensitivity","鼠标灵敏度","%.2f"%c.sensitivity],["invert","反转上下视角",c.invert],
 		["map","小地图",c.map],["help","操作提示",c.help],
 		["traffic","道路车辆",c.traffic],["crowd","行人与单车",c.crowd],
-		["live_time","自动流转昼暮",c.live_time],["time","当前光线","傍晚" if game.light.target>.5 else "白天"]]
+		["live_time","自动流转昼暮",c.live_time],["time","当前光线",game.time_name()]]
 	for i in items.size():
 		var it:Array=items[i]
 		var p:=Vector2(x+(i%2)*458.,y+floorf(i/2.)*58.5)
@@ -503,7 +503,7 @@ func settings():
 		if next:rect(right_box,Color("675730"),4)
 		txt("−",left_box.position.x,p.y+32.,23,LIGHT,left_box.size.x,HORIZONTAL_ALIGNMENT_CENTER)
 		txt("+",right_box.position.x,p.y+31.,24,LIGHT,right_box.size.x,HORIZONTAL_ALIGNMENT_CENTER)
-	txt("方向键选择、调整    /    F11 切换全屏    /    N 切换昼暮",x,y+450.,17,WASH)
+	txt("方向键选择、调整    /    F11 切换全屏    /    N 昼夜    /    Shift + N 落日",x,y+450.,17,WASH)
 	button("reset_settings","恢复默认",Rect2(x,y+481.,173.,54.))
 	button("back","完成",Rect2(area.end.x-243.,y+481.,185.,54.),true)
 
@@ -518,7 +518,7 @@ func help_page():
 	draw_rect(Rect2(p+Vector2(.0,416.),Vector2(1149.,1.)),Color(WASH,.4))
 	lines("手柄用左摇杆移动，右摇杆环顾。Y 上下车，B 出拳，LB 防守，A 跳跃或制动，RT 加速，LT 减速，车上按 RB 接单，停稳按 X 交接。十字键上进入夜航银行。地图内按 Y 传送。",p.x,p.y+455.,1139.,18,WASH,31.)
 	button("back","返回",Rect2(area.end.x-258.,area.end.y-74.,194.,52.),true)
-	txt("I  上车接单，停稳按 Q 交接。传送或下车将结束本单。",p.x,area.end.y-39.,18,GOLD)
+	txt("Shift + N  落日光线。I 上车接单，停稳按 Q 交接。传送或下车将结束本单。",p.x,area.end.y-39.,18,GOLD)
 
 func about():
 	var a:=frame("永城 · 老城与新城","可在本机离线探索的永城街区与道路，画面均为实时生成。",730.,1058.)
@@ -528,7 +528,7 @@ func about():
 	lines("根据公开道路、建筑与水体资料搭建，用政府公开照片、地方报道和抖音航拍核对部分地标。普通楼高、背街入口和遮挡面多为估算，门头与行人均为虚构。游戏示意图仅供漫游。",x,y+41.,936.,19,IVORY,32.)
 	bold("资料与工具",x,y+171.,21,GOLD)
 	lines("© OpenStreetMap contributors  ·  Overture Maps Foundation  ·  ODbL 1.0\n东亚建筑  ·  Qian Shi 等       CNBH  ·  Wanben Wu       GBHM  ·  Chen X 等      /  CC BY 4.0\nPoly Haven  /  CC0       Noto Sans SC 与马善政毛笔楷书  /  OFL 1.1       Godot Engine  /  MIT",x,y+213.,933.,18,WASH,32.)
-	lines("随包说明收录数据来源、许可全文、近似处理和已知缺口。按键和存档只在本机生效。",x,y+352.,930.,18,WASH)
+	lines("角色采用 MakeHuman / MPFB 素材，真人动捕来自 CMU。完整署名、资料与近似说明见随包文件。",x,y+352.,930.,18,WASH)
 	button("back","返回",Rect2(a.end.x-260.,a.end.y-100.,205.,54.),true)
 
 func draw_marker(p:Vector2,s:float,fill:Color,heading:float):
@@ -846,5 +846,5 @@ func photograph():
 	wash(Rect2(0.,h-151.,w,151.),CLEAR,Color(.01,.038,.041,.8),true)
 	txt("永城相册",79.,97.,33,IVORY,-1.,0,BRUSH,true)
 	txt("视角  "+str(roundi(game.camera.fov))+"°",0.,94.,20,PAPER,w-85.,HORIZONTAL_ALIGNMENT_RIGHT,FACE,true)
-	txt("WASD 平移    Q / E 升降    滚轮 变焦    N 昼暮    H 隐藏    空格 拍照    P 返回",.0,h-61.,20,PAPER,w,HORIZONTAL_ALIGNMENT_CENTER,FACE,true)
+	txt("WASD 平移    Q / E 升降    滚轮 变焦    N 昼夜    Shift+N 落日    H 隐藏    空格 拍照    P 返回",.0,h-61.,20,PAPER,w,HORIZONTAL_ALIGNMENT_CENTER,FACE,true)
 

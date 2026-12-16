@@ -270,6 +270,7 @@ func _place(k:int,line0,s:float,forward:float,q:Vector2,dir:Vector2,slot:=-1):
 	if p.patrol_light:p.patrol_light.visible=false
 	if p.driver:
 		p.driver.visible=true
+		p.driver.reset_pose()
 		p.driver.greeting=.0
 		p.driver.reaching=.0
 		p.driver.carry(0)
@@ -784,15 +785,15 @@ func _pose(a:Person,dt:float):
 	a.skip+=dt
 	var step:=.0 if distance<22. else (.05 if distance<46. else .123)
 	if a.skip<step and a.local_age>.05:return
+	a.driver.detail=distance<20.
 	var delta:=minf(a.skip,.16)
 	a.skip=0.
 	if k==BIKE:
 		a.driver.ride(delta,clampf(angle_difference(heading,curr),-.32,.32),a.speed,a.mode=="cycle",a.phase,a.mode=="moped")
-	elif a.knock>.0 or a.hurt>.0 or a.strike>.0 or a.brawl>.0 or a.flee>.0 or a.driver.rotation.x!=.0:
-		a.driver.stand(delta,0. if a.knock>.0 else a.speed,.0,false,.0,.0)
-		var down:=smoothstep(.0,.35,a.knock)*smoothstep(.0,.28,3.6-a.knock)
-		a.driver.rotation.x=-1.49*down
-		a.driver.position.y=.23*down
+	elif a.knock>.0:
+		a.driver.down(delta,a.knock)
+	elif a.hurt>.0 or a.strike>.0 or a.brawl>.0 or a.flee>.0:
+		a.driver.stand(delta,a.speed,.0,false,.0,.0)
 		if a.hurt>.0:a.driver.stagger(a.hurt)
 		elif a.strike>.0:a.driver.fight(a.strike,1. if a.key%2 else -1.)
 	elif a.on_shift:

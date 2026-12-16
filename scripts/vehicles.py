@@ -19,7 +19,7 @@ HEAD=(3.,2.15)
 def wheel(c,R=.335,w=.212,t=.089,detail=True,bike=False,wheel_type=''):
     m=c[0]
     a=(1.,0.,0.)
-    N=34 if detail else 16
+    N=46 if detail else 18
     p=(0.,0.,0.)
     W=w*.5
     sections=[(-W*.76,R-t),(-W,R-t*.67),(-W*.99,R-t*.39),(-W*.73,R-t*.069),(0.,R),(W*.73,R-t*.069),(W*.99,R-t*.39),(W,R-t*.67),(W*.76,R-t)]
@@ -59,7 +59,7 @@ def wheel(c,R=.335,w=.212,t=.089,detail=True,bike=False,wheel_type=''):
                     ww={'royce':.498,'byd':1.55,'audi':.731,'benz':.861}.get(wheel_type,1.)
                     rad=t0+aa*ww+(side*angle0+bias if j>=2 else .0)
                     vs.append((inner+sg*(.009 if j<2 else -.004),radius*cos(rad),radius*sin(rad)))
-                m.quad(*vs,normal,'a1a8a4' if bike else 'e3e4df',STEEL)
+                m.quad(*vs,normal,'a1a8a4' if bike else 'a4adb2',STEEL)
                 if detail:
                     for k in (0,2):
                         u=vs[k];v=vs[(k-1)%4]

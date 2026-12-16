@@ -13,6 +13,7 @@ var terrain=Archive.new()
 var collision=Archive.new()
 var masks:Dictionary={}
 var obstacles:Dictionary={}
+var street_edges:Dictionary={}
 var visited:Dictionary={}
 var empty:=PackedFloat32Array()
 var steps:Dictionary={}
@@ -33,6 +34,26 @@ func setup()->bool:
 	if not parsed is Dictionary or not parsed.has("nodes"):
 		return false
 	guide=parsed
+	var file:="res://world/promenade_index.yc"
+	if FileAccess.file_exists(file):
+		var extra:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(file))
+		for lamp in extra.get("light",[]):
+			var key:=tag(index(Vector2(lamp[0],lamp[1])))
+			if not guide.lights.has(key):guide.lights[key]=[]
+			guide.lights[key].append(lamp)
+		guide.steps.append_array(extra.get("steps",[]))
+		for row in extra.get("walls",[]):
+			var a:=Vector2(row[0],row[1])
+			var b:=Vector2(row[2],row[3])
+			var d:=b-a
+			var mi:=index(a.min(b)-Vector2.ONE*2.18,32.)
+			var ma:=index(a.max(b)+Vector2.ONE*2.18,32.)
+			var line:=PackedFloat32Array([a.x,a.y,d.x,d.y,1./maxf(.00001,d.length_squared()),row[4],.018,.0])
+			for x in range(mi.x,ma.x+1):
+				for z in range(mi.y,ma.y+1):
+					var id:=Vector2i(x,z)
+					if not street_edges.has(id):street_edges[id]=PackedFloat32Array()
+					street_edges[id].append_array(line)
 	for arch in guide.get("vaults",[]):
 		var position:=Vector2(arch[0],arch[1])
 		var forward:=Vector2(arch[2],arch[3])
@@ -76,6 +97,13 @@ func _load_page(g:Vector2i):
 				var group:PackedFloat32Array=data.decode_var(off+8,false)
 				obstacles[id]=group
 				off+=16+group.size()*4
+	if not street_edges.is_empty():
+		for x in range(g.x*8,g.x*8+8):
+			for z in range(g.y*8,g.y*8+8):
+				var id:=Vector2i(x,z)
+				if street_edges.has(id):
+					if not obstacles.has(id):obstacles[id]=PackedFloat32Array()
+					obstacles[id].append_array(street_edges[id])
 
 func terrain_code(p:Vector2)->int:
 	var ix:=floori(p.x*2.)

@@ -66,6 +66,18 @@ var current_speed:=0.
 var recent_swim:=.0
 var movement:=.0
 var onboard:=.0
+var mirror:SubViewport
+var mirror_camera:Camera3D
+var mirror_plane:MeshInstance3D
+var mirror_gap:=.0
+var windshield_clock:=.0
+var boarding:CityRide
+var boarding_time:=.0
+var boarding_span:=.0
+var boarding_enter:=false
+var onfoot_world:=Vector3.ZERO
+var board_from:=Vector3.ZERO
+var pov_active:=false
 var shoulder_side:=1.
 var drive_camera:=0.
 var free_motion:=false
@@ -86,6 +98,7 @@ func setup(g,stream,cam:Camera3D):
 		rider=Walker.new()
 		add_child(rider)
 		rider.build(stream)
+		rider.ground=env
 	teleport(0)
 
 func pos3()->Vector3:
@@ -106,6 +119,8 @@ func teleport(i:int):
 	tilt={0:-.039,1:-.221,4:.108,6:-.138,11:-.201}.get(i,.116)
 
 func arrive(dest:Vector2,bearing:float):
+	_skip_boarding()
+	if rider:rider.reset_pose()
 	if active>=0:
 		rides[active].park()
 		active=-1
@@ -149,6 +164,7 @@ func blocked_by_ride(point:Vector2)->bool:
 	return false
 
 func reset_fleet():
+	_skip_boarding()
 	active=-1
 	while rides.size()>2:
 		var v=rides.pop_back()
@@ -240,6 +256,7 @@ func acquire(item:Dictionary)->bool:
 	var ok:=interact(rides.size()-1)
 	if ok:
 		v.velocity=clampf(float(item.get("speed",0.)),0.,v.engine_limit)
+		if v.velocity>1.52:_skip_boarding()
 		v.wheel_spin=float(item.get("spin",0.))
 		v.pedals=float(item.get("phase",0.))
 		horizontal=v.fwd_speed()
@@ -258,6 +275,94 @@ func closest()->int:
 		nearest=d
 		result=i
 	return result
+
+func _mirror_setup():
+	mirror=SubViewport.new()
+	mirror.name="RearView"
+	mirror.size=Vector2i(472,153)
+	mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	mirror.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA
+	mirror.positional_shadow_atlas_size=0
+	mirror.use_debanding=false
+	mirror.disable_3d=false
+	mirror.gui_disable_input=true
+	add_child(mirror)
+	mirror_camera=Camera3D.new()
+	mirror.add_child(mirror_camera)
+	mirror_camera.cull_mask=1|2|4
+	mirror_camera.fov=31.
+	mirror_camera.near=.175
+	mirror_camera.far=232.
+	mirror_camera.current=true
+	mirror_plane=MeshInstance3D.new()
+	mirror_plane.name="InteriorReflection"
+	mirror_plane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mirror_plane.layers=1<<19
+	var pane:=QuadMesh.new()
+	pane.size=Vector2(.23,.069)
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://shaders/rearview.gdshader")
+	mat.set_shader_parameter("rear_camera",mirror.get_texture())
+	pane.material=mat
+	mirror_plane.mesh=pane
+	add_child(mirror_plane)
+
+func _cockpit(dt:float,enable:bool):
+	if enable and active==1 and rides[1].column and is_inside_tree() and camera and DisplayServer.get_name()!="headless":
+		if not mirror:_mirror_setup()
+		var car=rides[1]
+		var basis0:Transform3D=car.root.transform*car.pivot.transform
+		mirror_plane.visible=true
+		mirror_plane.transform=basis0*Transform3D(Basis.IDENTITY,Vector3(.0,car.windshield.z-.226,.412))
+		mirror_gap-=dt
+		if mirror_gap<=.0:
+			mirror_camera.transform=basis0*Transform3D(Basis(Vector3.RIGHT,-.074),Vector3(.24,1.16,-2.888))
+			mirror.render_target_update_mode=SubViewport.UPDATE_ONCE
+			mirror_gap=.028
+	elif mirror:
+		mirror_plane.visible=false
+		mirror_gap=.0
+	if stream0 and active==1 and rides[1].wipers:
+		var dose=stream0.material_list[1].get_shader_parameter("downpour")
+		var weather:=float(dose) if dose!=null else .0
+		if weather>.05 or windshield_clock>.0:
+			var last:=windshield_clock
+			windshield_clock=fposmod(windshield_clock+dt*(.624+weather*.23),1.)
+			if last>windshield_clock and weather<=.05:windshield_clock=.0
+			var wave:=sin(PI*smoothstep(.0,.92,windshield_clock))
+			rides[1].wipe(wave)
+
+func _skip_boarding():
+	if is_instance_valid(boarding):
+		boarding.aperture=.0
+		if boarding.root:boarding.pose(light_level)
+	boarding=null
+	boarding_time=.0
+	boarding_span=.0
+
+func _begin_boarding(car,entering:bool,point:Vector3):
+	_skip_boarding()
+	if not rider or not car.root or not car.column or first_person:return
+	var xf:Transform3D=car.root.transform*car.pivot.transform
+	onfoot_world=point
+	board_from=xf.affine_inverse()*point
+	if absf(board_from.z)>1.94 or absf(board_from.x)>2.82 or absf(board_from.x)<.755:return
+	boarding=car
+	boarding_enter=entering
+	boarding_time=.0
+	boarding_span=1.048 if entering else .89
+	boarding.access_side=1 if board_from.x>=.0 else -1
+	boarding.aperture=.0
+
+func _board_tick(dt:float):
+	if not is_instance_valid(boarding):return
+	boarding_time+=dt
+	if boarding_time>=boarding_span or first_person or absf(boarding.velocity)>1.52:
+		_skip_boarding()
+		return
+	var f:=clampf(boarding_time/boarding_span,.0,1.)
+	var t:=f if boarding_enter else 1.-f
+	boarding.aperture=smoothstep(.09,.38,t)*(1.-smoothstep(.713,.981,t))
 
 func interact(force_id:=-1)->bool:
 	if lock_action>0.:return false
@@ -278,6 +383,7 @@ func interact(force_id:=-1)->bool:
 		v.active=true
 		v.velocity=0.
 		v.idle=0.
+		_begin_boarding(v,true,pos3())
 		p=v.p
 		y=v.vertical
 		view=v.yaw
@@ -305,6 +411,7 @@ func interact(force_id:=-1)->bool:
 		active=-1
 		p=location
 		y=env.height(p)
+		_begin_boarding(v,false,pos3())
 		safe=p
 		face=v.yaw
 		view=face
@@ -315,7 +422,7 @@ func interact(force_id:=-1)->bool:
 	current_speed=0.
 	previous_pos=p
 	cam_ready=false
-	lock_action=.35
+	lock_action=boarding_span if boarding else .35
 	changed.emit()
 	return true
 
@@ -389,6 +496,7 @@ func rotate_camera(amount:Vector2):
 	last_look=2.42
 
 func step(dt:float,input_dir:Vector2,boost:bool,brake:bool,jump:bool):
+	_board_tick(dt)
 	lock_action=maxf(.0,lock_action-dt)
 	notice_timer=maxf(.0,notice_timer-dt)
 	last_look=maxf(.0,last_look-dt)
@@ -402,6 +510,10 @@ func step(dt:float,input_dir:Vector2,boost:bool,brake:bool,jump:bool):
 		input_dir=Vector2.ZERO
 		jump=false
 	elif guard or action_time>.13:input_dir*=.38
+	if boarding:
+		input_dir=Vector2.ZERO
+		jump=false
+		boost=false
 	previous_pos=p
 	if active>=0:
 		var v=rides[active]
@@ -443,12 +555,17 @@ func _walk(dt:float,control:Vector2,boost:bool,jump:bool):
 	jump_buffer=maxf(.0,jump_buffer-dt)
 	var d:=Ride.bearing(view)*control.y+Ride.side(view)*control.x
 	d=d.limit_length(1.)
-	var pace:=6.27 if boost else 2.14
+	var pace:=5.48 if boost else 1.86
 	if swimming:pace=2.63 if boost else 1.573
 	elif wet>.015:pace*=maxf(.43,1.-wet*.39)
-	var acceleration:=19. if on_ground else 8.3
+	var acceleration:=(14.8 if boost else 8.6) if on_ground else 7.3
+	if d==Vector2.ZERO:acceleration=11.4 if horizontal.length()>2. else 6.8
+	elif horizontal.dot(d)<-.25:acceleration=18.4
+	if rider:
+		rider.motion.intent=d.length()*pace
+		rider.motion.desired_turn=-angle_difference(face,Ride.heading(d)) if d.length()>.12 else .0
 	if swimming:acceleration=5.23
-	horizontal=horizontal.move_toward(d*pace,dt*acceleration*(1.37 if d==Vector2.ZERO else 1.))
+	horizontal=horizontal.move_toward(d*pace,dt*acceleration)
 	var q:Vector2=env.pedestrian(p,horizontal*dt,y)
 	if blocked_by_ride(q):
 		var a:=Vector2(p.x,q.y)
@@ -466,7 +583,10 @@ func _walk(dt:float,control:Vector2,boost:bool,jump:bool):
 	travelled+=actual
 	if swimming:swum+=actual
 	if d.length()>.08 and not first_person:
-		face=lerp_angle(face,Ride.heading(d),1.-exp(-dt*(7. if swimming else 14.5)))
+		var wanted:=Ride.heading(d)
+		var turn:=angle_difference(face,wanted)
+		var limit:=6.4 if swimming else (10.8 if absf(turn)>1.6 else 8.54)
+		face=wrapf(face+clampf(turn*(1.-exp(-dt*(7.2 if swimming else 15.0))),-dt*limit,dt*limit),-PI,PI)
 	elif first_person:face=view
 	last_surface=env.terrain_code(p)
 	local_floor=env.height(p,last_surface)
@@ -513,12 +633,31 @@ func animate(dt:float,dusk:float):
 	if not rider:return
 	for i in 2:
 		if rider.packages[i]:rider.packages[i].visible=i<rider.load_count and active<0 and wet<.32
-	rider.visible=active!=1 and not first_person
-	if active==0:
+	var inside:bool=active==1 and rides[1].column!=null
+	var is_pov:=inside and first_person
+	_cockpit(dt,is_pov)
+	if is_pov!=pov_active:
+		pov_active=is_pov
+		rider.model.set_instance_shader_parameter("driver_view",1. if is_pov else .0)
+	rider.visible=(inside or (active!=1 and not first_person)) and not (active==1 and first_person and not inside)
+	if boarding:
+		var f:=clampf(boarding_time/boarding_span,.0,1.)
+		var t:=f if boarding_enter else 1.-f
+		rider.transform=boarding.root.transform*boarding.pivot.transform
+		var door:MeshInstance3D=boarding.doors[0 if boarding.access_side==1 else 1]
+		var handle:=door.transform*Vector3(boarding.access_side*.023,.81,-1.051)
+		rider.visible=true
+		rider.board(dt,t,boarding.access_side,board_from,handle)
+	elif inside:
+		var car=rides[1]
+		rider.transform=car.root.transform*car.pivot.transform
+		rider.drive(dt,car.wheel_angle,car.gas,car.brake_intensity,angle_difference(view,car.yaw))
+	elif active==0:
 		rider.transform=rides[0].root.transform*rides[0].pivot.transform
 		rider.ride(dt,rides[0].steer,current_speed,rides[0].kind=="cycle",rides[0].pedals,rides[0].kind=="moped")
 	elif active<0:
 		rider.position=pos3()
+		rider.eye_pitch=clampf((tilt-.165)*.35,-.278,.32)
 		rider.rotation=Vector3(0.,PI-face,0.)
 		if rider.stand(dt,current_speed,wrapf(face-view,-PI,PI),not on_ground and not swimming,v_y,wet):
 			sound.emit("waterstep" if wet>.012 else ("grass" if last_surface in [0,11] else "step"))
@@ -541,19 +680,29 @@ func follow(dt:float):
 	if coach:eyes=2.51
 	if swimming:eyes=1.443
 	var point:=pos3()+Vector3.UP*eyes
-	var wanted:float=(4.18 if not riding else (6.17 if active==0 else 7.49))*zoom
+	if not riding and not swimming and rider:point.y+=clampf(rider.bob*.18,-.029,.018)
+	var wanted:float=(3.77 if not riding else (6.17 if active==0 else 7.49))*zoom
 	if swimming:
 		wanted=2.89*zoom
 		var swimming_view:=minf(1.46,tilt+.287)
 		front=Vector3(sin(a)*cos(swimming_view),-sin(swimming_view),-cos(a)*cos(swimming_view))
 	if coach:wanted+=2.115*zoom
 	if riding:wanted+=.83*speed
+	if boarding:
+		var f:=smoothstep(.0,1.,boarding_time/boarding_span)
+		var t:=f if boarding_enter else 1.-f
+		var target_p:Vector3=boarding.root.position+Vector3.UP*1.142
+		point=(onfoot_world+Vector3.UP*1.294).lerp(target_p,t)
+		wanted=lerpf(3.77,7.49,t)*zoom
 	if first_person:
 		eyes=1.627 if not swimming else 1.492
 		if swimming:front=Vector3(sin(a)*cos(tilt),-sin(tilt),-cos(a)*cos(tilt))
 		if active==1:
 			var fwd:=Vector3(sin(face),.0,-cos(face))
+			
 			if coach:point=pos3()+Vector3.UP*1.963+fwd*3.248
+			elif rides[1].column:
+				point=rides[1].root.transform*rides[1].pivot.transform*Vector3(.384,1.237,-.082)
 			else:point=pos3()+Vector3.UP*1.104+fwd*(1.74 if rides[1].kind=="wagon" else 1.46)
 		else:
 			point=pos3()+Vector3.UP*(1.69 if active==0 else eyes)
@@ -566,7 +715,7 @@ func follow(dt:float):
 		return
 	var response:=1.-exp(-dt*13.7)
 	cam_aim=point if not cam_ready else cam_aim.lerp(point,response)
-	var offset:=side*(0.38*shoulder_side if not riding and not swimming else 0.)
+	var offset:=side*(0.465*shoulder_side if not riding and not swimming else 0.)
 	var target:=cam_aim+offset
 	var dest:=target-front*wanted
 	var allowed:Vector3=env.ray_camera(point,dest)
@@ -578,7 +727,7 @@ func follow(dt:float):
 	if camera.position.distance_squared_to(focus)>.0005:
 		camera.look_at(focus+front*.062,Vector3.UP)
 	camera.near=.072
-	var fov:=58.9+speed*(7.5 if riding else 3.5)
+	var fov:=57.4+speed*7.5 if riding else 53.8+smoothstep(1.48,5.54,current_speed)*5.1
 	cam_fov=lerpf(cam_fov,fov,response) if cam_ready else fov
 	camera.fov=cam_fov
 	if arm<.851 and rider.visible:rider.visible=false
@@ -592,6 +741,7 @@ func save_pos()->Dictionary:
 		"district":district,"progress":[travelled,ridden,driven,swum],"zoom":zoom,"fpp":first_person}
 
 func restore(data:Dictionary,safe_only:=false):
+	_skip_boarding()
 	var poi:=clampi(int(data.get("district",0)),0,env.guide.places.size()-1)
 	teleport(poi)
 	district=poi

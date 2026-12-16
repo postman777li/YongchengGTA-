@@ -46,6 +46,18 @@ var root:Node3D
 var pivot:Node3D
 var body:MeshInstance3D
 var wheels:Array[MeshInstance3D]=[]
+var doors:Array[MeshInstance3D]=[]
+var column:MeshInstance3D
+var wipers:MeshInstance3D
+var other_wiper:MeshInstance3D
+var wiper_slope:=.72
+var windshield:=Vector3.ZERO
+const GLASS_TOP={"benz":Vector3(.88,.977,1.49),"bmw":Vector3(.941,1.0,1.49),"audi":Vector3(1.014,.959,1.47),"byd":Vector3(1.152,.985,1.49),"royce":Vector3(.71,1.10,1.576)}
+const PILLAR={"benz":.38,"bmw":.351,"audi":.43,"byd":.472,"royce":.167}
+var wheel_angle:=.0
+var aperture:=.0
+var access_side:=1
+const TRACK={"benz":.928,"bmw":.94,"audi":.942,"byd":.952,"royce":.989}
 var beams:Array[SpotLight3D]=[]
 var rear:OmniLight3D
 var repair_count:=0
@@ -111,6 +123,15 @@ func set_model(value:String,colour:Color,source:=Fleet.NONE):
 	pedals=.0
 	if not pivot:return
 	if body:body.queue_free()
+	for door in doors:door.queue_free()
+	doors.clear()
+	if column:column.queue_free()
+	column=null
+	if wipers:wipers.queue_free()
+	wipers=null
+	if other_wiper:other_wiper.queue_free()
+	other_wiper=null
+	aperture=.0
 	for w in wheels:w.queue_free()
 	wheels.clear()
 	make_body()
@@ -130,6 +151,19 @@ func make_body():
 	elif kind in ["mini","wagon","estate","commuter","shuttle"]:mesh+="_shell"
 	body=stream0.model(mesh,pivot)
 	body.set_instance_shader_parameter("lacquer",paint)
+	if kind in Fleet.MAKES:
+		for s in [1,-1]:
+			var suffix:="_door_l" if s==1 else "_door_r"
+			var panel:MeshInstance3D=stream0.model(kind+suffix,pivot,Vector3(s*(TRACK[kind]-.033),.0,.919))
+			panel.set_instance_shader_parameter("lacquer",paint)
+			doors.append(panel)
+		column=stream0.model(kind+"_steering",pivot,Vector3(.384,.795,.392))
+		column.rotation.x=.257
+		windshield=GLASS_TOP[kind]
+		wiper_slope=atan2((windshield.z-windshield.y)*1.122,windshield.x-float(PILLAR[kind]))
+		wipers=stream0.model(kind+"_wipers",pivot,Vector3(-.671,windshield.y+.002,windshield.x+.014))
+		other_wiper=stream0.model(kind+"_wipers",pivot,Vector3(.039,windshield.y+.003,windshield.x+.012))
+		wipe(.0)
 	if kind in Fleet.MAKES or kind=="commuter" or kind=="estate":
 		var style:=kind+"_wheel" if kind in Fleet.MAKES else "sedan_wheel"
 		for z in [-axle0,axle0]:
@@ -328,12 +362,25 @@ func reset():
 	else:place(spawn,start_yaw)
 	repair_count+=1
 
+func wipe(phase:float):
+	var hinge:=Basis(Vector3.RIGHT,wiper_slope)
+	wipers.basis=hinge*Basis(Vector3.UP,phase*1.015)
+	other_wiper.basis=hinge*Basis(Vector3.UP,phase*1.132)
+	body.set_instance_shader_parameter("wiping",phase)
+
 func pose(dusk:float):
 	if not root:return
 	root.position=Vector3(p.x,vertical+.01,p.y)
 	root.rotation.y=PI-yaw
 	pivot.rotation=Vector3(pitch+dynamics,.0,lean)
 	body.set_instance_shader_parameter("brake",brake_intensity)
+	body.set_instance_shader_parameter("instruments",Vector4(p.x,p.y,yaw,absf(velocity)))
+	wheel_angle=-angle*2.017
+	if column:
+		column.basis=Basis(Vector3.RIGHT,.257)*Basis(Vector3.BACK,wheel_angle)
+		for k in doors.size():
+			var s:=1 if k==0 else -1
+			doors[k].rotation.y=-float(s)*aperture*1.096 if s==access_side else .0
 	for i in wheels.size():
 		var wh=wheels[i]
 		if kind=="cycle" and i==2:

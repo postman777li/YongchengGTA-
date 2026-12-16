@@ -26,6 +26,7 @@ var citylife
 var street=preload("res://core/street.gd").new()
 var bank=preload("res://core/night_shift.gd").new()
 var title_shot
+var rain_view
 var state:="startup"
 var elapsed_pad:=.0
 var screen_return:="title"
@@ -137,7 +138,7 @@ func _boot():
 	stream=Stream.new()
 	add_child(stream)
 	stream.setup(light.materials)
-	if stream.data_errors>0 or not stream.models.has("jacket") or not stream.models.has("sedan"):
+	if stream.data_errors>0 or not FileAccess.file_exists("res://world/walker_lin.yc") or not FileAccess.file_exists("res://world/performance.yc") or not stream.models.has("sedan"):
 		enter_state("error")
 		return
 	percent=.32
@@ -166,6 +167,9 @@ func _boot():
 		river_view=preload("res://core/water_view.gd").new()
 		add_child(river_view)
 		river_view.setup(self)
+		rain_view=preload("res://core/rain_view.gd").new()
+		add_child(rain_view)
+		rain_view.setup(self)
 	if ResourceLoader.exists("res://core/life.gd"):
 		citylife=load("res://core/life.gd").new()
 		add_child(citylife)
@@ -224,13 +228,21 @@ func apply_settings():
 func setup_time(value:float):
 	light.target=value
 	light.set_time(value)
-	day_phase=.59 if value>.5 else .10
+	day_phase=.412 if value>.28 and value<.79 else (.59 if value>.5 else .10)
 
-func swap_time():
-	light.target=1. if light.target<.5 else .0
-	day_phase=.59 if light.target>.5 else .1
-	if state=="title":fixed_time=light.target
-	ui.announce("暮色    ·    天光渐暗，街灯亮起" if light.target>.5 else "白天    ·    日光下的永城")
+func time_name()->String:
+	return "落日" if light.target>.27 and light.target<.79 else ("夜幕" if light.target>=.79 else "日间")
+
+func swap_time(sunset:=false,cycle:=0):
+	var value:=.572 if sunset else (1. if light.target<.79 else .0)
+	if cycle!=0:
+		var old:=1 if light.target>.27 and light.target<.79 else (2 if light.target>=.79 else 0)
+		value=[.0,.572,1.][posmod(old+cycle,3)]
+	light.target=value
+	day_phase=.412 if value==.572 else (.59 if value>.79 else .1)
+	if state=="title" or state=="settings" and title_shot.active:fixed_time=light.target
+	if state=="settings":light.set_time(value)
+	ui.announce("落日    ·    夕阳下的永城" if value==.572 else ("夜幕    ·    街灯亮起" if value>.79 else "日间    ·    日光下的永城"))
 	_queue_save()
 
 func toggle_option(key:String):
@@ -252,7 +264,7 @@ func toggle_option(key:String):
 			c.sensitivity=snappedf(c.sensitivity+n*.15,.05)
 			if c.sensitivity<.25:c.sensitivity=2.5
 			if c.sensitivity>2.5:c.sensitivity=.25
-		"time":swap_time()
+		"time":swap_time(false,int(n))
 		"reset_settings":store.config=Storage.BASE.duplicate(true)
 		_:
 			if c.has(what) and c[what] is bool:c[what]=not c[what]
@@ -394,6 +406,9 @@ func begin_play(place:=-1,loadgame:=true,landing:=Vector2.INF,look:=.0,place_nam
 		if place<0:place=maxi(0,actor.district)
 	else:
 		if place>=0:actor.teleport(place)
+	if fixed_time>=.0:
+		setup_time(fixed_time)
+		fixed_time=-1.
 	if place>=0:
 		ui.sel=place
 		nav.chosen=place
@@ -530,7 +545,7 @@ func _input(event):
 			match key:
 				KEY_P:end_photo()
 				KEY_H:photo_hide=not photo_hide
-				KEY_N:swap_time()
+				KEY_N:swap_time(event.shift_pressed)
 				KEY_SPACE,KEY_ENTER:snapshot()
 			return
 		if state=="play":
@@ -561,7 +576,7 @@ func _input(event):
 					outings.cancel(true)
 					pilot.active=false
 					actor.recover()
-				KEY_N:swap_time()
+				KEY_N:swap_time(event.shift_pressed)
 				KEY_T:assist()
 				KEY_SPACE:pending_jump=true
 				KEY_1,KEY_2:
@@ -699,18 +714,18 @@ func _select_lamps(p:Vector2):
 				var dd:=p.distance_squared_to(Vector2(v[0],v[1]))
 				if dd<3900.:near.append([dd,v])
 	near.sort_custom(func(a,b):return a[0]<b[0])
-	var count:int=mini(near.size(),[5,10,14][light.level])
+	var count:int=mini(near.size(),[6,15,21][light.level])
 	for i in light.spheres.size():
 		var l=light.spheres[i]
 		if i>=count:
 			l.visible=false
 			continue
 		var entry:Array=near[i][1]
-		var t:=clampi(int(entry[3]),0,5)
+		var t:=clampi(int(entry[3]),0,8)
 		l.position=Vector3(entry[0],entry[2],entry[1])
-		l.light_color=Color(["ffe6b6","ffcd8b","ffb068","ffd69b","ffc27b","fde9cb"][t])
-		l.light_energy=[3.31,1.72,1.54,1.48,2.21,2.63][t]*smoothstep(.12,1.,light.dusk)
-		l.omni_range=[15.2,9.17,7.18,6.31,8.84,10.6][t]
+		l.light_color=Color(["ffe6b6","ffcd8b","ffb068","ffd69b","ffc27b","fde9cb","ffb775","a2cef2","ffc597"][t])
+		l.light_energy=[5.62,2.72,2.91,2.51,2.46,3.67,5.82,4.68,7.16][t]*smoothstep(.12,1.,light.dusk)
+		l.omni_range=[18.2,10.95,8.48,8.01,8.84,13.2,13.42,12.7,17.24][t]
 		if t==4 and entry[2]>1.42:
 			l.light_energy*=.226
 			l.omni_range=4.6
@@ -875,6 +890,7 @@ func _process(delta:float):
 				_select_lamps(Vector2(camera.position.x,camera.position.z))
 			if citylife:citylife.render(dt)
 			if river_view:river_view.refresh(dt)
+			if rain_view:rain_view.refresh(dt)
 		audio0.raining=title_shot.weather
 		audio0.pursuit=street.heat>=1.
 		audio0.tick(dt,actor,light.dusk,state=="title",state!="play",nearest_sounds.x,nearest_sounds.y,nearest_sounds.z)

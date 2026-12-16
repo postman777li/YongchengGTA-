@@ -68,9 +68,24 @@ func _ready():
 	p=Vector3(b.p.x,.0,b.p.y)
 	await look("car",p+Vector3(3.52,1.29,3.29),p+Vector3.UP*.702)
 	await look("rear",p+Vector3(-3.,1.46,3.566),p+Vector3.UP*.634)
+	var local:Transform3D=b.root.transform*b.pivot.transform
+	var on_foot:=local*Vector3(1.52,.01,-.24)
+	a.p=Vector2(on_foot.x,on_foot.z)
+	a.y=on_foot.y
 	a.lock_action=.0
 	a.interact(1)
-	a.animate(.016,0.)
+	for k in 69:
+		a.step(1./60.,Vector2.ZERO,false,false,false)
+		a.animate(1./60.,.0)
+		if k in [5,18,29,37,47,61]:
+			await look("board"+str(k),local*Vector3(3.61,1.42,-1.88),local*Vector3(.31,.931,.0))
+	a.first_person=true
+	a.animate(.016,.0)
+	await look("cab",p,Vector3.ZERO,true)
+	a.first_person=false
+	a.animate(.016,.0)
+	await look("driver",local*Vector3(1.64,1.72,3.679),local*Vector3(.23,.977,.28))
+	a.animate(.016,.0)
 	await look("wheel",p,Vector3.ZERO,true)
 	a.teleport(10)
 	await load_area()

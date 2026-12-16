@@ -86,9 +86,10 @@ func draw_neighbours(dt:float):
 		local.reaching=move_toward(local.reaching,1. if receiving and dist<2.42 else .0,dt*4.51)
 		if done and local.load_count==0:local.carry(1)
 		local.stand(dt,.0,offset*.35,false,.0,.0)
-		if handover>.0 and done:local.head.rotation.x+=.163*sin((1.589-handover)*PI*2.)
+		if handover>.0 and done:local.nod(.163*sin((1.589-handover)*PI*2.))
 		var prev:float=local.get_meta("alpha",-2.)
 		if is_equal_approx(alpha,prev) and (prev>.999 or absf(prev-alpha)<.01):continue
+		local.model.set_instance_shader_parameter("dissolve",1.-alpha)
 		for item in local.get_children():
 			if item is MeshInstance3D:item.set_instance_shader_parameter("dissolve",1.-alpha)
 		local.set_meta("alpha",alpha)

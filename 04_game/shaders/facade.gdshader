@@ -8,6 +8,54 @@ uniform sampler2D brick:source_color,filter_linear_mipmap_anisotropic,repeat_ena
 uniform sampler2D concrete:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D greybrick:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 
+uniform sampler2D plaster_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D plaster_rough:filter_linear_mipmap,repeat_enable;
+uniform sampler2D brick_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D brick_rough:filter_linear_mipmap,repeat_enable;
+uniform sampler2D clad_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D clad_rough:filter_linear_mipmap,repeat_enable;
+uniform sampler2D concrete_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D concrete_rough:filter_linear_mipmap,repeat_enable;
+uniform sampler2D greybrick_normal:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform float downpour=0.;
+// Trace a refracted ray through a recessed window into a room. Three
+// depth planes keep curtains, furniture and wall corners moving separately.
+vec3 room_box(vec2 p, vec2 ray, vec3 back, float seed, float cell, float glare){
+    vec2 start=clamp(p,vec2(-.985),vec2(.985));
+    vec2 d=-ray;
+    vec2 hit=(sign(d)*1.12-start)/(d+vec2(.0001));
+    float t=clamp(min(min(hit.x,hit.y),1.62),.0,1.62);
+    vec2 pt=start+d*t;
+    bool on_side=hit.x<hit.y && hit.x<1.62;
+    bool on_slab=hit.y<hit.x && hit.y<1.62;
+    float corner=1.-smoothstep(.0,.23,min(1.123-abs(pt.x),1.123-abs(pt.y)));
+    vec3 room=mix(vec3(.038,.039,.041),vec3(.104,.071,.052),seed);
+    if(on_side)room*=.61+.15*sign(pt.x);
+    if(on_slab)room*=(pt.y>.0?1.13:.33);
+    if(!on_slab&&!on_side){
+        vec2 picture=abs(pt-vec2(.217+cell*.22,.121));
+        float frame=1.-smoothstep(.27,.302,max(picture.x*.87,picture.y));
+        float inside=1.-smoothstep(.236,.26,max(picture.x*.87,picture.y));
+        room*=1.-.628*frame+.41*inside;
+        room*=1.-.66*step(pt.x,-.384)*step(pt.y,.679);
+        float opening=smoothstep(.73,.77,pt.x)*smoothstep(-.21,-.17,pt.y);
+        room+=vec3(.071,.105,.142)*opening;
+    }
+    room*=1.-.227*corner;
+    room*=.49+.32*t;
+    vec2 middle=start+d*.79;
+    float ledge=step(-.69,middle.x)*step(middle.x,.748)*step(middle.y,-.319);
+    room=mix(room,vec3(.023,.018,.014),ledge*.87*step(.2,seed));
+    vec2 curtain=start+d*.14;
+    float open0=mix(.297,.968,fract(seed*47.22));
+    float fabric=smoothstep(open0-.04,open0+.038,abs(curtain.x+.128*cell));
+    float fold=.742+.095*sin(34.2*curtain.x)+.104*cos(19.4*curtain.x+.67);
+    vec3 cloth=mix(vec3(.064,.054,.045),vec3(.265,.244,.186),seed)*fold;
+    room=mix(room,cloth,fabric);
+    float blind=step(.789,cell)*smoothstep(.229,.249,curtain.y);
+    room=mix(room,vec3(.103,.104,.099)*(.8+.173*sin(curtain.y*69.)),blind);
+    return mix(back,room,.826*glare);
+}
 void fragment(){
     vec3 n=normalize(wn);
     vec3 dir=normalize(CAMERA_POSITION_WORLD-wp);
@@ -56,6 +104,27 @@ void fragment(){
     } else {
         float p=gray(texture(plaster,xy*.29).rgb);
         wall*=clamp(.76+p*.93,.70,1.19);
+    }
+    vec2 mapped=vec2(.0);
+    float physical=1.-smoothstep(38.,135.,distance_m);
+    if(physical>.001){
+        if(style==0 && lot<.47){
+            mapped=red ? texture(brick_normal,xy*.63).xy-.5:texture(greybrick_normal,xy*.66).xy-.5;
+            rough=mix(rough,.19+.69*texture(brick_rough,xy*.63).r,physical);
+            mapped*=1.39;
+        }else if(style==3||style==2||style==5||style==7||style==8||style==9){
+            mapped=(texture(clad_normal,xy*.58).rg-.5)*.78;
+            rough=mix(rough,.274+.717*texture(clad_rough,xy*.58).r,physical);
+        }else if(style==4){
+            mapped=(texture(concrete_normal,xy*.38).rg-.5)*.39;
+            rough=mix(rough,.22+.608*texture(concrete_rough,xy*.38).r,physical);
+        }else{
+            mapped=(texture(plaster_normal,xy*.3).rg-.5)*1.46;
+            rough=mix(rough,.238+.693*texture(plaster_rough,xy*.30).r,physical);
+        }
+        vec2 streak=texture(plaster,xy*vec2(.168,.042)+seed).rg;
+        float grime=.87+.42*streak.y;
+        wall*=mix(1.,grime,physical);
     }
     float stain=noise2(xy*vec2(1.7,.19)+seed);
     wall*=.77+.15*stain;
@@ -150,7 +219,7 @@ void fragment(){
         vec3 xaxis=vec3(n.z,0.,-n.x);
         vec2 shift=vec2(dot(dir,xaxis),dir.y)*(.19/max(.29,ss));
         vec2 room=fp-shift;
-        float reflection=.35+.44*(1.-ss);
+        float reflection=.19+.41*(1.-ss);
         vec3 sky=sky_glass(n,dir,.89);
         if(near_facade>.02){
             vec3 r=reflect(-dir,n);
@@ -170,6 +239,7 @@ void fragment(){
         if(entry&&cell.y==0.)back*=mix(1.,.39,step(room.y,-.006));
         float interior=panel_mask(room,vec2(.92),aa*2.);
         vec3 window=mix(back*.56,back,.43+.57*interior);
+        if(physical>.001)window=room_box(fp,shift/.19,window,home,col,physical);
         float lit=smoothstep(.701+.326*(1.-dusk)-.076*(lot-.5),.774+.326*(1.-dusk)-.076*(lot-.5),home)*(1.-step(.915,level));
         vec3 lamp=mix(vec3(.93,.51,.192),vec3(.88,.83,.65),step(.72,col));
         if(style==3)lamp=mix(lamp,vec3(.69,.83,.93),.78);
@@ -191,7 +261,9 @@ void fragment(){
         if(w>.265&&lot>.40)handles=bands(abs(fp.x)-.273,.019,frm.x)*bands(fp.y+.089,.092,frm.y);
         bars=max(bars,handles*sash);
         color=mix(color,mix(window,frame,bars),pane);
-        glow=(sky*.36+lamp*lit*dusk*(.394+.415*col)*(.361+.58*interior))*pane*(1.-bars);
+        float sheen=.814+.263*noise2(xy*vec2(1.49,.19));
+        float fabric_mask=1.-.44*max(blind,curtains);
+        glow=(sky*.158+lamp*lit*dusk*(.35+.528*col)*(.241+.73*interior)*fabric_mask)*pane*(1.-bars)*sheen;
         rough=mix(rough,.17,pane*(1.-bars));
         spec=mix(spec,.51,pane*(1.-bars));
     }
@@ -201,7 +273,13 @@ void fragment(){
     color*=1.-shade*.367*max(dot(n.xz,vec2(.636,.771)),.115);
     color*=1.-field.g*.36*(1.-smoothstep(.46,15.,wp.y));
     glow+=field.b*dusk*dusk*color*vec3(.23,.131,.048)*(1.-smoothstep(.0,14.,wp.y));
-    ALBEDO=color;
+    vec3 tangent=vec3(n.z,0.,-n.x);
+    float wet=downpour*mix(1.,.44,smoothstep(.0,3.,wp.y));
+    vec2 bump=mapped*(1.-outer)*physical;
+    vec3 outside=normalize(n+tangent*bump.x+vec3(.0,bump.y,.0));
+    NORMAL=normalize((VIEW_MATRIX*vec4(outside,0.)).xyz);
+    rough*=1.-.286*wet;
+    ALBEDO=color*(1.-.244*wet);
     EMISSION=glow;
     ROUGHNESS=rough;
     SPECULAR=spec;

@@ -105,25 +105,6 @@ def metalwork(m,car,L,H,W,detail):
         half=.348 if car=='royce' else .514
         m.box((0,.287,z+.016),half*2,.096,.026,TRIM,(6.,5.))
     for s in (-1,1):
-        xx=.577 if car=='audi' else .454
-        ht=.728 if car=='royce' else (.604 if car=='byd' else .612)
-        width=.879 if car=='royce' else .837
-        t=.129 if car in ('benz','royce') else .103
-        lamps=[(s*xx,ht-.012,z+.036),(s*(width-.062),ht+.008,z+.016),(s*width,ht+t+.068,z-.108),(s*(xx-.013),ht+t,z+.049)]
-        m.quad(*lamps,(s*.4,.0,.94),BLACK,STEEL)
-        m.quad(lamps[1],(s*(W-.027),ht+.113,z-.377),(s*(W-.043),ht+.201,z-.387),lamps[2],(s,.1,.3),'354252',STEEL)
-        frame(m,lamps,.009,'858e91',True)
-        frame(m,[(s*(xx+.008),ht+t-.014,z+.058),(s*(width-.061),ht+t+.025,z+.016),(s*width,ht+t+.051,z-.132)],.013,LED,False,HEAD)
-        if car=='bmw':
-            for u in [.52,.671]:
-                frame(m,[(s*u,ht+.084,z+.049),(s*(u+.014),ht+.027,z+.041),(s*(u+.105),ht+.031,z+.012)],.012,LED,False,HEAD)
-        elif car=='audi':
-            for i in range(4):m.box((s*(.587+.052*i),.653,z+.047-.014*i),.028,.032,.011,'ecf9fe',HEAD)
-        elif car=='byd':
-            frame(m,[(s*.49,.632,z+.055),(s*.715,.684,z+.037),(s*.799,.727,z-.05)],.009,LED,False,HEAD)
-        else:
-            for u in [.535,.676]:
-                m.beam((s*u,ht+.056,z-.013),(s*u,ht+.056,z+.035),.035,'d9e1e4',HEAD,9)
         if car!='royce':
             left=.588 if car=='audi' else (.554 if car=='byd' else .502)
             fill([(s*left,.261),(s*.751,.271),(s*.742,.468),(s*.635,.452)],.009,BLACK,False)
@@ -136,152 +117,15 @@ def metalwork(m,car,L,H,W,detail):
             for x in [.433,.484,.534,.584,.634,.685]:
                 m.box((s*x,.339,z+.048),.008,.112,.011,ALLOY,STEEL)
             frame(m,[(s*.414,.242,z+.012),(s*.759,.242,z+.012),(s*(W-.045),.239,z-.321)],.014,CH)
-        # Machine cut tail lenses, specific rear signatures.
-        low=.73 if car=='royce' else .691
-        start=.70 if car=='royce' else (.41 if car=='bmw' else .352)
-        m.box((s*(start+.788)/2,low,-L-.026),.808-start,.18 if car=='royce' else .126,.056,'63191e',TAIL)
-        end=.05 if car in ('byd','audi') else start
-        frame(m,[(s*end,low+.052,-L-.061),(s*.742,low+.047,-L-.06),(s*.822,low+.061,-L+.088),(s*(W-.025),low+.124,-L+.349)],.017,'f52b23',False,TAIL)
-        if car=='byd':
-            for i in range(5):
-                frame(m,[(s*(.416+i*.06),low-.047,-L-.061),(s*(.473+i*.06),low+.015,-L-.062)],.008,REDLED,False,TAIL)
-        else:frame(m,[(s*start,low-.039,-L-.059),(s*.778,low-.023,-L-.059)],.012,REDLED,False,TAIL)
-        m.box((s*.668,.387,-L-.03),.188,.038,.02,'a8201c',TAIL)
+        m.box((s*.644,.382,-L-.012),.186,.026,.026,'9e161d',TAIL)
         if car!='byd':
-            m.box((s*.611,.249,-L-.017),.208,.089,.073,ALLOY,STEEL)
-            m.box((s*.611,.249,-L-.059),.178,.063,.013,BLACK)
-    plaque(m,car,0,.813,-L-.047,-1,.79)
-def body(c,car,detail):
-    length,w,ax,r,peak,belt,nose,tail,roof=SPECS[car]
-    m=c[0];L=length*.5
-    zs=[-L,-L+.104,-L+.38,-ax,-ax+.51,-.445,.516,ax-.47,ax,L-.453,L-.146,L]
-    for a in [-ax,ax]:
-        zs.extend(a+(r+.043)*cos(pi*i/10.) for i in range(11))
-    zs=sorted(set(round(z,5) for z in zs))
-    shell=[]
-    for z in zs:
-        t=max(0,(abs(z)-(L-.511))/.511)
-        W=w-t*t*{'benz':.208,'byd':.213,'royce':.135,'bmw':.144,'audi':.169}[car]
-        # Differently shaped shoulders, waist, wheel blisters and haunches.
-        W+=max(.0,1.-(abs(abs(z)-ax)/.758)**2)**2*{'benz':.013,'byd':.018,'bmw':.027,'audi':.023,'royce':.01}[car]
-        h=belt-(belt-(nose if z>0 else tail))*min(1.,max(.0,(abs(z)-.73)/(L-.73)))**1.44
-        dz=min(abs(z-ax),abs(z+ax))
-        sill=.182 if dz>r+.042 else r+sqrt(max(0,(r+.044)**2-dz**2))
-        sill=min(sill,h-.076)
-        shoulder={'royce':.059,'byd':.136,'audi':.087,'benz':.096,'bmw':.116}[car]
-        peak0={'royce':.017,'byd':.036,'audi':.023,'benz':.031,'bmw':.027}[car]
-        profile=[(W*.858,.18),(W-.043,sill),(W-.004,sill+.067),(W*.999,max(sill+.081,h-shoulder)),(W*.95,h-.04),(W*.806,h-.006),(W*.412,h+peak0)]
-        shell.append([(u*s,y,z) for s in [-1,1] for u,y in (profile if s==-1 else profile[::-1])])
-    for ring_id,(lo,hi) in enumerate(zip(shell,shell[1:])):
-        for i in range(13):
-            p,q,b,a=lo[i],lo[i+1],hi[i+1],hi[i]
-            n=unit(cross(vec(p,a),vec(p,q)))
-            side=(-1 if i<5 else 1 if i>7 else 0)
-            if dot(n,(side,1. if 4<=i<=8 else 0.,.0))<0:n=scale(n,-1)
-            satin=car=='royce' and i in (5,6,7) and p[2]>.706
-            trim=i in (0,12)
-            m.quad(p,q,b,a,n,TRIM if trim else 'b0b2b2' if satin else PAINT,(.0,.0) if trim else STEEL if satin else SHINE)
-            if not trim and i in (2,3,4,5,7,8,9,10):
-                # Normal interpolation over the arch and longitudinal panels.
-                # Retain sharp creases along the shoulder.
-                for k,(zid,j) in enumerate(((ring_id,i),(ring_id,i+1),(ring_id+1,i+1),(ring_id+1,i))):
-                    tangent=vec(shell[max(0,zid-1)][j],shell[min(zid+1,len(shell)-1)][j])
-                    across=vec(shell[zid][max(j-1,2)],shell[zid][min(13,j+1)])
-                    blended=unit(cross(tangent,across))
-                    if dot(n,blended)<0:blended=scale(blended,-1.)
-                    smooth=unit(mix(n,blended,.574 if i in (3,9) else .819))
-                    for dim in range(3):m.n[-12+3*k+dim]=smooth[dim]
-    for row,sg in [(shell[0],-1),(shell[-1],1)]:
-        patch(m,row,(0.,0.,sg),PAINT,SHINE)
-    m.box((0,.191,0),1.558,.101,length-.32,TRIM)
-    cabin=[]
-    heights={'royce':[.0,.64,.932,1.,1.,.887,.0],'byd':[0,.32,.69,.953,1.,.892,.0],'bmw':[.0,.377,.796,.97,1.,.922,.0]}.get(car,[.0,.421,.797,.977,1.,.904,.0])
-    for i,(z,k) in enumerate(zip(roof,heights)):
-        wb=w*(.851 if i in [0,6] else .9)
-        top=w*{'benz':.699,'bmw':.722,'audi':.715,'byd':.667,'royce':.764}[car]
-        h=belt-.047-.052*max(.0,abs(z)-1.)
-        y=belt+(peak-belt)*k-.009
-        cabin.append([(-wb,h,z),(-top-.034,y-.037,z),(-top,y,z),(-top*.512,y+.018,z),(top*.512,y+.018,z),(top,y,z),(top+.034,y-.037,z),(wb,h,z)])
-    for i in range(1,7):
-        a,b=cabin[i-1],cabin[i]
-        for j in range(7):
-            glass=(j in [0,6] and i not in [1]) or (1<j<5 and i in [1,2,6])
-            n=unit(((-1. if j<2 else 1.) if j in [0,1,5,6] else .0,.17 if j in [0,6] else 1.,-1. if i<=2 else 1. if i==6 else .0))
-            if glass:
-                def pane(pos):
-                    x,y,z=pos
-                    return (x/(top*2)+.5 if j not in (0,6) else (z-roof[0])/(roof[-1]-roof[0]),(y-belt+.04)/(peak-belt+.054))
-                corners=[a[j],b[j],b[j+1],a[j+1]]
-                plane=unit(cross(vec(corners[0],corners[1]),vec(corners[0],corners[3])))
-                if dot(plane,n)<0:plane=scale(plane,-1.)
-                m.quad(*corners,plane,'14202d',(26.,2. if j in (0,6) else 1. if i==6 else 0.),[pane(pos) for pos in corners])
-            else:
-                m.quad(a[j],b[j],b[j+1],a[j+1],n,PAINT,SHINE)
-    for s in (-1,1):
-        a=0 if s<0 else 7;b=1 if s<0 else 6
-        # Lower and upper reveals, two different rear-quarter cuts and pane dividers.
-        edge=[row[a] for row in cabin]
-        frame(m,edge,.014,CH)
-        frame(m,[(s*(w*.904),belt-.065,roof[1]),(s*(w*.92),belt-.045,.51),(s*(w*.87),belt-.045,roof[6])],.01,ALLOY)
-        if car=='royce':
-            frame(m,[(s*w*.791,belt+.203,roof[1]-.018),(s*w*.724,peak-.071,roof[2]),(s*w*.724,peak-.051,roof[5])],.022,CH)
-        if car=='bmw':
-            frame(m,[(s*w*.9,belt-.02,roof[2]),(s*w*.869,belt+.045,roof[2]-.092),(s*w*.811,belt+.232,roof[2]+.036)],.018,TRIM)
-        frame(m,[row[b] for row in cabin],.017,'171e24' if car=='byd' else CH)
-        for i in (1,6):
-            m.beam(cabin[i][a],cabin[i][b],.027,PAINT,SHINE,5)
-        x0=w*.907
-        for z in (roof[2],-.181):
-            m.beam((s*x0,belt-.046,z),(s*(w*.727+.038),peak-.072 if z>-.6 else peak-.146,z-.024),.032,BLACK,STEEL,4)
-        for z in (-ax+.17,-.191,.821):
-            frame(m,[(s*w*.998,belt-.085,z),(s*(w+.002),.638,z-.027),(s*(w+.002),.248,z+.013)],.0044,'3c464c')
-        for z in ([-.91,.071] if car!='royce' else [-.342,-.084]):
-            m.box((s*(w+.012),belt-.166,z),.031,.028,.187,'3b454a' if car=='byd' else CH,STEEL)
-        offset=.692 if car!='royce' else .501
-        m.beam((s*w*.877,belt+.025,offset),(s*(w+.105),belt+.097,offset),.031,BLACK,sides=5)
-        m.sphere((s*(w+.14),belt+.114,offset),.132,.066,.07,PAINT,SHINE,10,4)
-        m.box((s*(w+.141),belt+.105,offset-.054),.197,.083,.011,GLASS,WINDOW)
-        m.box((s*(w-.018),.228,0),.052,.095,ax*2-.89,PAINT,SHINE)
-        m.box((s*(w+.012),.243,0),.014,.017,ax*2-.901,ALLOY,STEEL)
-        if detail:
-            frame(m,[(s*(w-.014),belt-.094,z) for z in (-ax,-.672,.422,ax)],.004,'777d7c')
-            for z in (ax,-ax):
-                m.beam((s*.52,r,z),(s*(w-.146),r,z),r+.037,TRIM,sides=18)
-                frame(m,[(s*(w-.023),r+(r+.035)*sin(pi*i/13),z+(r+.035)*cos(pi*i/13)) for i in range(14)],.009,'777d7c')
-    if car in ('byd','bmw','audi'):m.box((0.,peak+.003,roof[3]*.44),w*1.103,.027,.35,GLASS,WINDOW)
-    if detail:m.sphere((0.,peak+.027,roof[3]),.037,.051,.112,PAINT,SHINE,8,4)
-    # Bonnet seams, valance, upper shoulder and rear deck return.
-    for side in (-1,1):
-        run=[]
-        for zz in (.94,1.16,ax,L-.446,L-.232,L-.031):
-            h=belt-(belt-nose)*min(1.,max(0.,(zz-.73)/(L-.73)))**1.44
-            run.append((side*(.742-.142*(zz-.94)),h+.005,zz))
-        frame(m,run,.004,'6f777a')
-        frame(m,[(side*.009,.192,L+.027),(side*.662,.193,L+.024),(side*(w-.053),.20,L-.379)],.022,TRIM)
-        frame(m,[(side*.009,.196,-L-.029),(side*.71,.196,-L-.023),(side*(w-.041),.214,-L+.389)],.021,TRIM)
-        if car=='royce':
-            frame(m,[(side*(w+.003),.882,-ax),(side*(w+.003),.885,0.),(side*(w+.002),.881,ax)],.006,ALLOY)
-        if car in ('audi','byd','bmw'):
-            frame(m,[(side*.022,tail+.009,-L-.042),(side*.671,tail+.016,-L-.04),(side*.802,tail+.021,-L+.128)],.026,BLACK if car=='byd' else PAINT,False,STEEL if car=='byd' else SHINE)
-        if car=='audi':
-            frame(m,[(side*w,.741,-ax+.25),(side*(w+.009),.769,.43),(side*w,.782,ax-.05)],.009,ALLOY)
-        if car=='benz':
-            frame(m,[(side*(w-.006),.288,-ax+.41),(side*(w+.012),.301,-.15),(side*(w+.012),.336,ax-.395)],.013,CH)
-        if car=='bmw':
-            frame(m,[(side*w,.348,-ax+.411),(side*(w+.009),.303,-.4),(side*(w+.009),.256,ax-.39)],.022,TRIM)
-        if car=='byd':
-            frame(m,[(side*w,.719,-ax+.292),(side*(w+.012),.674,-.23),(side*(w+.009),.694,ax-.374)],.009,ALLOY)
-        if detail:
-            m.beam((side*.617,belt+.044,roof[-1]-.041),(side*.087,belt+.053,roof[-1]-.048),.011,TRIM,STEEL,5)
-            m.box((side*(w+.152),belt+.126,offset+.067),.184,.017,.013,'e7e2c1',HEAD)
-    metalwork(m,car,L,nose,w,detail)
-    for s in (-1.,1.):
-        y=.406 if s>0 else .529
-        m.box((0.,y,s*(L+.092)),.464,.153,.024,'1f342e' if car=='byd' else TRIM)
-        sign(c,253,0.,y,s*(L+.107),.43,.128,.0,(0.,s))
+            m.box((s*.593,.249,-L-.017),.208,.089,.073,ALLOY,STEEL)
+            m.box((s*.593,.249,-L-.059),.178,.063,.013,BLACK)
+    plaque(m,car,0,.813,-L-.011,-1,.79)
 def assets(bake):
+    from coachwork import build_models
+    build_models(bake)
     for car,(_,w,ax,r,*_) in SPECS.items():
-        body(bake.key(car+'_body'),car,True)
         tire=bake.key(car+'_wheel')
         wheel(tire,r,.224,.092,True,wheel_type=car)
         for sg in (-1,1):
@@ -292,7 +136,6 @@ def assets(bake):
                 alpha=angle+(.175 if car in ('bmw','byd') else .0)
                 m.beam((x,r*.183*cos(angle),r*.183*sin(angle)),(x*.967,r*.709*cos(alpha),r*.709*sin(alpha)),.012 if car!='byd' else .019,SILVER,STEEL,5)
         shell=bake.key(car+'_shell')
-        body(shell,car,False)
         static=bake.key(car)
         for layer,b in shell.ms.items():
             if len(b.ix):shift_mesh(static[layer],b)

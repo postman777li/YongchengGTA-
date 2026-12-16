@@ -17,9 +17,9 @@ if __name__=='__main__':
     for slug,key in textures.items():
         item=items[key]
         for k,b in item['files'].items():
-            if k=='Rough':continue
-            if k=='nor_gl' and slug not in ('street','paver','brick','stone','plaster','tile','clad','lawn','tree','concrete'):continue
-            dest=outdir/(slug+('_normal' if k=='nor_gl' else '')+Path(b['path']).suffix)
+            if k=='Rough' and slug not in ('street','paver','walk','plaster','clad','brick','aged','stone','cement','tree','wood','concrete'):continue
+            if k=='nor_gl' and slug not in ('street','paver','brick','stone','plaster','tile','clad','lawn','tree','concrete','aged','walk','wood','greybrick','cement','soil','slate'):continue
+            dest=outdir/(slug+('_normal' if k=='nor_gl' else '_rough' if k=='Rough' else '')+Path(b['path']).suffix)
             if not dest.exists() or dest.stat().st_size!=(source/b['path']).stat().st_size:
                 copyfile(source/b['path'],dest)
         recs[slug]=item

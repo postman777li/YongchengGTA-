@@ -43,12 +43,12 @@ func setup(parent):
 		var path:=PackedVector2Array()
 		for j in 13:
 			var t:=x+length*j/12.
-			var y:=41.-113.*t+26.*t*t+f*(27.-16.*t)+rng.randf_range(-.83,.83)
-			path.append(Vector2(445.*t,y))
+			var y:=6.-8.4*t+3.3*t*t+f*(6.7-4.3*t)+rng.randf_range(-.42,.42)
+			path.append(Vector2(306.*t,y))
 		twigs.append([path,alpha,rng.randf_range(.34,2.6)*(1.-minf(.79,absf(f)))])
 	for i in 135:
 		var a:=rng.randf_range(-.02,.72)
-		particles.append([Vector2(a*414.,44.-119.*a+a*a*31.+rng.randfn(.0,16.-a*9.)),rng.randf_range(.28,1.48),rng.randf_range(.14,.57)])
+		particles.append([Vector2(a*309.,6.6-8.*a+a*a*2.7+rng.randfn(.0,4.61-a*2.7)),rng.randf_range(.28,1.48),rng.randf_range(.14,.57)])
 
 func scene(state:String):
 	if state==active_state:return
@@ -109,8 +109,8 @@ func marks(p:Vector2,amt:float,factor:=1.):
 	var opacity:=amt*amt
 	ui.draw_set_transform(p,.0,Vector2(factor*(.4+.6*amt),factor))
 	for line in twigs:
-		ui.draw_polyline(line[0],Color(paper,line[1]*opacity*.82),line[2],true)
-	for point in particles:ui.draw_circle(point[0],point[1],Color(paper,point[2]*opacity))
+		ui.draw_polyline(line[0],Color(accent,line[1]*opacity*.644),line[2],true)
+	for point in particles:ui.draw_circle(point[0],point[1],Color(accent,point[2]*opacity))
 	ui.draw_set_transform(Vector2.ZERO)
 
 func chevrons(p:Vector2,amt:float,sz:=1.):
@@ -148,7 +148,7 @@ func rows(entries:Array,x:float,y:float,gap:float,small:=false):
 			ui.wash(Rect2(x,top+gap*.491,313. if not small else 279.,1.03),Color(1.,1.,1.,.191*ready),Color(1.,1.,1.,.0))
 		if t>.02:
 			var s:=.62 if small else 1.
-			marks(Vector2(x-38.*s,top+14.*s),t*ready,s)
+			marks(Vector2(x-1.*s,top+(21. if small else 32.)),t*ready,s)
 			chevrons(Vector2(x-39.*s,top+2.),t*ready,.68 if small else .91)
 		var at:=Vector2(roundf(start),roundf(top+size0*.36))
 		var face:Font=TITLE if t>.4 else ui.font_regular

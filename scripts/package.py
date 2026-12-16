@@ -1,5 +1,5 @@
 """Build the offline Windows folder, verify an extracted copy, and keep the ZIP.
-Usage: tools/Python/python.exe -s -X utf8 scripts/package.py win29 2.0.0 release/Windows_2.0.0
+Usage: tools/Python/python.exe -s -X utf8 scripts/package.py win30 3.0.0 release/Windows_3.0.0
 Run after check_windows.py with the same prefix. Does not alter the two binaries.
 """
 from pathlib import Path
@@ -48,7 +48,9 @@ TEXT=r"""永城 · 老城与新城      Windows 64 位      @@VERSION@@
   F 上下车，Q 查看见闻、交接物品或鸣笛。J 定速巡航，自己控制转弯。
   T 开启或退出辅助驾驶。方向键或制动也会接管。
   辅助驾驶需要靠近推荐路线并朝正确方向，计时活动需手动驾驶。
-  M 地图，G 路线与方向图，H 隐藏界面，N 切换白天与暮色，Y 切换阵雨。
+  M 地图，G 路线与方向图，H 隐藏界面，N 切换昼夜，Shift + N 切到落日，Y 切换阵雨。
+  想看开门入座，切到第三人称，在停稳的品牌轿车前门旁按 F。进入后按 C 试驾驶室。
+  其他车辆、移动车辆和距离较远时仍会直接切换。
   B 街巷手记，Tab 切换见闻、街头活动、永城相册。
   P 自由拍照，WASD 移动相机，Q 降低，E 升高，滚轮变焦。
   左键、空格或回车保存 PNG。再按 P 回到游戏。
@@ -89,25 +91,34 @@ KEYS={
 '街头互动':[('出拳','左键|E'),('防守','按住右键'),('喝汤恢复体力','U'),('夜航银行','K'),('节拍挑战','空格'),('切换阵雨','Y')],
 '上车与驾驶':[('停车接单、结束订单','I'),('靠近站点停稳交接','Q'),('停稳后换漆','L'),('步行时调摩托、轿车','1|2'),('走近上车，停稳下车','F'),('起步、转向','W|A|D'),('减速，停稳后倒车','S'),('加速','Shift'),('制动','空格'),('辅助驾驶、手动接管','T'),('定速巡航，需手动转向','J'),('鸣笛','Q'),('回看后方','Tab')],
 '地图与菜单':[('地图开关','M'),('指引和方向图','G'),('平移、缩放','左键拖动|滚轮'),('搜索道路和地点','/|Ctrl + F'),('自定点、前往','单击|双击'),('导航至自定点','右键'),('地图内设定目的地','Enter'),('地图内直接到达','F'),('查看全图','Home'),('取消当前指引','退格'),('打开街巷手记','B'),('手记内换页','Tab'),('暂停、返回','Esc'),('帮助','F1'),('保存','F5'),('帧率开关','F9'),('切换全屏','F11'),('切换界面','H')],
-'拍照':[('进入、离开拍照模式','P'),('看向四周、调焦','鼠标|滚轮'),('移动、加速','WASD|Shift'),('下降、上升','Q|E'),('白天与傍晚','N'),('隐藏拍照提示','H'),('拍下照片','左键|空格|Enter'),('返回后在手记中看相册','B')]}
+'拍照':[('进入、离开拍照模式','P'),('看向四周、调焦','鼠标|滚轮'),('移动、加速','WASD|Shift'),('下降、上升','Q|E'),('切换昼夜','N'),('落日','Shift + N'),('隐藏拍照提示','H'),('拍下照片','左键|空格|Enter'),('返回后在手记中看相册','B')]}
+MOTION_ALBUM=[('arch_042','老城　·　牌坊街'),('old_088','街口　·　步行'),('school_140','永城一高　·　校门'),('walk_086','欧亚路　·　迈步'),('sprint_098','校园　·　冲刺'),('jump_040','校园　·　起跳'),('evening_043','落日　·　树影'),('pedal_076','老城　·　骑行'),('enter_050','前门　·　上车'),('paint_084','新城　·　轿车'),('cab_116','驾驶室　·　后视镜'),('retail2_061','城市之星　·　星悦荟')]
 def txt(p,s,bom=True):
     p.write_text(s,encoding='utf-8-sig' if bom else 'utf8',newline='\r\n')
 def html_guide(folder,tag,version):
     shots={}
     for case in ('finish2','avenue','neighbours','civic','drive2','bank'):
         for p in (QA/(tag+'_'+case)).glob('*.jpg'):shots[p.name]=p
+    album=ALBUM
+    steps=STEPS.copy()
+    if int(version.split('.')[0])>=3:
+        album=MOTION_ALBUM
+        steps[-1]=('6　驾驶室','rain_095.jpg','雨天开车','从车内看雨夜','第三人称走到停稳的品牌轿车前门旁按 [F] 看开门上车。按 [C] 切进驾驶室，用 [Y] 打开阵雨，观察双雨刷和后视镜。[Shift + N] 切到落日。')
+        for p in (REF/'实机3').glob('*.jpg'):shots[p.name]=p
+        for out,src in {'arena':'arena_060','star':'star_160','star_n':'star_101'}.items():
+            shots[out+'.jpg']=shots[src+'.jpg']
     sub=folder/'手册'
     sub.mkdir()
     def add(photo,title,priority=False):
         src=shots[photo]
-        target=sub/src.name
+        target=sub/photo
         assert src.is_file() and src.stat().st_size>10000,src
         if not target.exists():shutil.copyfile(src,target)
         loading='eager' if priority else 'lazy'
         return f'<a class="zoom" href="手册/{photo}"><img loading="{loading}" src="手册/{photo}" alt="{escape(title)}"></a>'
     for image in ['star_n.jpg','star.jpg','journal.jpg','outings.jpg','gallery.jpg']:add(image,'')
     stages=[];menus=[];gallery=[]
-    for i,(caption,file,site,title,body) in enumerate(STEPS,1):
+    for i,(caption,file,site,title,body) in enumerate(steps,1):
         desc=re.sub(r'\[([^\]]+)\]',r'<kbd>\1</kbd>',escape(body))
         stages.append(f'<article class="step" id="s{i}" data-title="{caption}">{add(file,site,i==1)}<div><small>0{i}　 /　 {site}</small><h3>{title}</h3><p>{desc}</p></div></article>')
     for i,(name,data) in enumerate(KEYS.items()):
@@ -116,7 +127,7 @@ def html_guide(folder,tag,version):
             detail=' '.join(f'<kbd>{k}</kbd>' for k in keys.split('|'))
             parts.append(f'<div class="key"><b>{what}</b><div>{detail}</div></div>')
         menus.append(f'<div class="keys" id="k{i}" data-title="{name}">{"".join(parts)}</div>')
-    for i,(photo,name) in enumerate(ALBUM,1):
+    for i,(photo,name) in enumerate(album,1):
         gallery.append(f'<figure>{add(photo+".jpg",name)}<figcaption><b>{i:02d}</b>{name}</figcaption></figure>')
     places=json.loads((ED/'streetfront.json').read_bytes())
     sites=[]
@@ -131,6 +142,8 @@ def html_guide(folder,tag,version):
         sites.append(f'<article data-type="{cat}" data-lookup="{aliases}"><span>{cat}</span><b>{name}</b><em>{levels}</em><small>{desc}</small></article>')
     options=''.join(f'<option value="{k}">{k}　{n}</option>' for k,n in sorted(cats.items(),key=lambda v:-v[1]))
     page=(ROOT/'scripts/pages/welcome.html').read_text('utf8')
+    if int(version.split('.')[0])>=3:
+        page=page.replace("城市之星　·　切到白天","切到欧亚路").replace("day?'star':'star_n'","day?'arena':'star_n'").replace("(day?'白天':'傍晚')+'的城市之星，实机画面'","(day?'欧亚路体育馆':'雨夜的城市之星')+'，实机画面'").replace("'城市之星　·　切到'+(day?'傍晚':'白天')","(day?'切到城市之星':'切到欧亚路')").replace('沿河，过桥，回家','从老城街口到星悦荟')
     page=page.replace('@@SITES@@','\n'.join(sites)).replace('@@TYPES@@',options).replace('@@COUNT@@',str(len(sites)))
     for k,v in [('STEPS','\n'.join(stages)),('ALBUM','\n'.join(gallery)),('KEYS','\n'.join(menus)),('VERSION',version),('TRIP','认识一座城，可以从校门和小区门口开始。沿欧亚路向东，经过一高到雪枫路。')]:
         page=page.replace('@@'+k+'@@',v)
@@ -225,6 +238,7 @@ def credits(folder,version):
     if extra.exists():text+='\n'+extra.read_text('utf-8-sig')
     text+='\n本版建筑、商圈和街区依据详见随附的街区复核.md 和实景与依据.md。\n'
     for doc in ['街区复核.md','实景与依据.md']:shutil.copyfile(REF/doc,c/doc)
+    if int(version.split('.')[0])>=3:shutil.copyfile(REF/'画面与动作.md',c/'画面与动作.md')
     txt(c/'来源与鸣谢.txt',text)
     data=c/'城市数据';data.mkdir()
     for file in sorted(ED.iterdir()):
@@ -293,7 +307,8 @@ def package(tag,version,windows=RELEASE/'Windows'):
     target=RELEASE/(name+'.zip')
     if target.is_file():raise FileExistsError('published version already exists '+str(target))
     info=json.loads((LOG/(tag+'_batch.json')).read_bytes())
-    assert all(item['ok'] for item in info['result']) and {'finish2','avenue','neighbours','civic','drive2','bank'}.issubset({item['step'] for item in info['result']})
+    required={'finish2'} if int(version.split('.')[0])>=3 else {'finish2','avenue','neighbours','civic','drive2','bank'}
+    assert all(item['ok'] for item in info['result']) and required.issubset({item['step'] for item in info['result']})
     with tempfile.TemporaryDirectory(prefix='prepare_',dir=ROOT/'work') as tmp:
         folder=Path(tmp)/name;folder.mkdir()
         for ext in ('exe','pck'):

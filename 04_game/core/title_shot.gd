@@ -54,9 +54,8 @@ func setup(game):
 	man=Walker.new()
 	add_child(man)
 	man.build(g.stream)
-	for n in [man.spine,man.waist,man.arms[0][0],man.arms[1][0]]:
-		n.set_instance_shader_parameter("fabric",Color("27313a"))
-		n.set_instance_shader_parameter("lacquer",Color("424d53"))
+	man.model.set_instance_shader_parameter("dye",Color("364753"))
+	man.model.set_instance_shader_parameter("tint_amount",.46)
 	car=Ride.new()
 	car.setup(g.ground,true,g.ground.guide.spawns[1])
 	car.set_model("bmw",Color("16232e"))
@@ -79,9 +78,10 @@ func setup(game):
 	blur.dof_blur_far_distance=17.
 	blur.dof_blur_far_transition=94.
 	blur.dof_blur_amount=.026
-	_light(Vector3.ZERO,"ffc18b",.98,6.)
-	_light(Vector3.ZERO,"bedaff",1.09,5.)
-	_light(Vector3.ZERO,"ffc886",2.11,14.)
+	_light(Vector3.ZERO,"ffb570",3.34,6.5)
+	_light(Vector3.ZERO,"adcfff",2.45,6.5)
+	_light(Vector3.ZERO,"ffc886",4.42,14.)
+	_light(Vector3.ZERO,"ffd6b3",2.7,5.1)
 
 func vector(p:Vector2,h:float)->Vector3:
 	return Vector3(p.x,g.ground.height(p)+h,p.y)
@@ -91,10 +91,7 @@ func weather_on(value:bool):
 	var wet:=active or weather
 	rain.visible=wet
 	rain.material.set_shader_parameter("dose",1. if active else .62)
-	var e:Environment=g.light.env
-	e.ssr_enabled=wet and g.store.config.quality>0 and RenderingServer.get_current_rendering_method()=="forward_plus"
-	e.ssr_max_steps=72 if active else 39
-	g.light.materials[1].set_shader_parameter("downpour",1. if active else (.83 if wet else .0))
+	g.light.precipitation(1. if active else (.86 if wet else .0))
 
 func set_view(i:=PICK):
 	key=i
@@ -104,20 +101,23 @@ func set_view(i:=PICK):
 	anchor=t[0]
 	forward=Ride.bearing(t[1])
 	side=Ride.side(t[1])
-	start=vector(anchor,1.405)
+	start=vector(anchor,1.223 if i==8 else 1.356)
 	var center:Vector2=anchor+forward*t[3]+side*t[4]
-	car.place(center,t[5])
+	if i==8:center+=side*1.02+forward*.61
+	car.place(center,t[5]+(.218 if i==8 else .0))
 	car.active=true
 	car.brake_intensity=.83
 	car.pose(.96)
 	var spot:Vector2=anchor+forward*(t[3]-1.52)+side*(t[4]+.18)
+	if i==8:spot=anchor+forward*4.67+side*1.91
 	man.position=vector(spot,.009)
-	man.rotation.y=PI-t[1]+.401
+	man.rotation.y=PI-t[1]+(.77 if i==8 else .401)
 	man.scale=Vector3.ONE*1.044
-	focus=start+Vector3(forward.x,.105,forward.y)*27.
+	focus=start+Vector3(forward.x,.092,forward.y)*27.+Vector3(side.x,.0,side.y)*(.463 if i==8 else .0)
 	lights[0].position=vector(spot+forward*1.37+side*1.532,2.52)
 	lights[1].position=vector(center-side*2.11-forward*.32,2.4)
 	lights[2].position=vector(anchor+forward*19.-side*5.,4.5)
+	lights[3].position=vector(spot-forward*1.84-side*1.226,2.42)
 	g.stream.request(anchor,Vector2.ZERO,true)
 	g.setup_time(.947)
 	g.camera.fov=t[2]
@@ -135,8 +135,8 @@ func stop():
 	active=false
 	visible=false
 	g.camera.attributes=null
-	g.light.env.adjustment_saturation=1.005
-	g.light.env.adjustment_contrast=1.062
+	g.light.env.adjustment_saturation=1.117
+	g.light.env.adjustment_contrast=1.152
 	g.light.materials[1].set_shader_parameter("hero_pool",Vector4(50000.,50000.,0.,1.))
 	weather_on(weather)
 	g.light.set_time(g.light.target)
@@ -145,13 +145,13 @@ func step(dt:float):
 	elapsed+=dt
 	man.stand(dt,.0,-.394+.126*sin(elapsed*.62),false,.0,.0)
 	var e:Environment=g.light.env
-	e.fog_density=.0054
+	e.fog_density=.00353
 	e.fog_light_color=Color("87949f")
 	e.fog_light_energy=.83
-	e.adjustment_saturation=.84
-	e.adjustment_contrast=1.12
+	e.adjustment_saturation=1.023
+	e.adjustment_contrast=1.162
 	e.glow_intensity=.91
-	e.tonemap_exposure=.937
+	e.tonemap_exposure=1.067
 	var delta:=Vector3(side.x,.074,side.y)*.151*sin(elapsed*.157)
 	g.camera.look_at_from_position(start+delta,focus+delta*.19,Vector3.UP)
 	if g.stream.progress()>.84:g.black=move_toward(g.black,0.,dt*1.69)

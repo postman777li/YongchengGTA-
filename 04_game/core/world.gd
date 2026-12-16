@@ -35,6 +35,9 @@ var warnings := {}
 var centre := Vector2.ZERO
 var interest := Vector2.ZERO
 
+const STREET_REFLECTION:=1<<9
+var reflectable:Dictionary={}
+
 func setup(mats: Array):
 	material_list = mats
 	if FileAccess.file_exists(SHARED+"props.yc"):
@@ -43,7 +46,8 @@ func setup(mats: Array):
 		for key in assets.index:
 			var decoded := Pack.decode_cell(assets.read(key))
 			models[key] = Pack.create_mesh(decoded[0],material_list)
-	for base in ["land","houses","streets","trees","alleys","district","landmarks","extras","quarter","northhomes","southhomes"]:
+			reflectable[key]=not decoded[0].any(func(d):return int(d[0]) in [1,4])
+	for base in ["land","houses","streets","roadskin","promenade","trees","alleys","district","landmarks","extras","quarter","northhomes","southhomes"]:
 		var path:String = SHARED+base+".yc"
 		if not FileAccess.file_exists(path):
 			continue
@@ -154,6 +158,7 @@ func model(name_: String, parent: Node3D, at:=Vector3.ZERO) -> MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	node.name=name_
 	node.mesh=models.get(name_)
+	if reflectable.get(name_,false):node.layers|=STREET_REFLECTION
 	parent.add_child(node)
 	node.position=at
 	return node
@@ -166,6 +171,7 @@ func instance_set(parent: Node3D, name_: String, data: PackedFloat32Array, shado
 		return null
 	var node=MultiMeshInstance3D.new()
 	node.multimesh=Pack.multi_mesh(models[name_],data)
+	if reflectable.get(name_,false):node.layers|=STREET_REFLECTION
 	node.name=name_
 	if not shadow_condition:
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -186,6 +192,16 @@ func _attach(key: String,payload: Array):
 			water.layers=2
 			water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.add_child(water)
+	var pavement:=[]
+	for j in range(batches.size()-1,-1,-1):
+		if int(batches[j][0]) in [1,4]:pavement.append(batches.pop_at(j))
+	if not pavement.is_empty():
+		pavement.reverse()
+		var paving:=MeshInstance3D.new()
+		paving.mesh=Pack.create_mesh(pavement,material_list)
+		paving.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if lv==3 or lv==4:paving.layers=4
+		chunk.add_child(paving)
 	if not batches.is_empty():
 		var geometry:=MeshInstance3D.new()
 		# 4.8 allows many surfaces, yet keeping work split controls the largest per-frame upload.
@@ -193,12 +209,13 @@ func _attach(key: String,payload: Array):
 		if lv==1 or lv==4:
 			geometry.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if lv==3 or lv==4:geometry.layers=4
+		if lv!=4:geometry.layers|=STREET_REFLECTION
 		chunk.add_child(geometry)
 	for k in payload[1]:
 		var shadows:bool = (high_shadow or not (k.begins_with("far_") or k=="aircon" or k=="balcony" or k=="blind")) and lv!=4
 		var obj:=instance_set(chunk,k,payload[1][k],shadows)
 		if obj and (lv==3 or lv==4 or k in ["heatpump","aircon","blind","security","solar","windowsill","balcony","balcony_glazed3"]):
-			obj.layers=4
+			obj.layers=4|(obj.layers&STREET_REFLECTION)
 	if not payload[2].is_empty():
 		var parking:=[]
 		for info in payload[2]:
@@ -210,7 +227,7 @@ func _attach(key: String,payload: Array):
 			if node:
 				# Detail is smaller than one pixel in nearly all distant
 				# planar reflections. The roadside body remains visible.
-				node.layers=4 if near else 1
+				node.layers=(4 if near else 1)|(node.layers&STREET_REFLECTION)
 				var row:=[info[2],node,kind,low,near,info[1]]
 				parking.append(row)
 				if not taken.is_empty():_update_lot(row)

@@ -5,6 +5,7 @@ const Ground=preload("res://core/ground.gd")
 const Ride=preload("res://core/ride.gd")
 const Storage=preload("res://core/storage.gd")
 var game
+var film
 var fast:=false
 var benchmark:=false
 var waiting:=false
@@ -120,10 +121,14 @@ func tick(dt:float):
 		if elapsed_real>30.*(city_samples.size()+1):
 			print("BENCH ",snappedf(elapsed_real,.1)," s ",game.actor.p," progress ",game.pilot.last_mark," speed ",game.actor.current_speed," fps ",Engine.get_frames_per_second())
 			city_samples.append([elapsed_real,game.actor.p.x,game.actor.p.y,game.actor.active,game.actor.current_speed,Engine.get_frames_per_second(),game.stream.progress()])
+	if film:film.tick()
 	if not waiting and game.state=="title":
 		waiting=true
 		if "--profile-case" in args:profile_case()
 		elif benchmark:run_bench()
+		elif "--motion" in args and auto_capture and not headless:
+			film=preload("res://tests/film.gd").new()
+			film.run(self)
 		elif "--finish2" in args:final_walk()
 		elif "--avenue" in args:avenue_views()
 		elif "--drive2" in args:street_tests()

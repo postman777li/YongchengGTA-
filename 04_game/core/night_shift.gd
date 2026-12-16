@@ -301,8 +301,8 @@ func step(dt:float,input:Vector2):
 		pos+=velocity*dt
 		pos=pos.clamp(Vector2(-2.12,-4.52),Vector2(2.12,7.11))
 		if velocity.length()>.08:model.rotation.y=lerp_angle(model.rotation.y,atan2(velocity.x,velocity.y),1.-exp(-dt*13.))
-		if model.stand(dt,velocity.length(),.0,false,.0,.0):g._effect("step")
 		model.position=Vector3(pos.x,.016,pos.y)
+		if model.stand(dt,velocity.length(),.0,false,.0,.0):g._effect("step")
 		model.visible=true
 		target_dot.rotation.y=elapsed*.36
 		if input.y>.1 and pos.distance_to(Vector2(.0,-3.41))<.92:action()
