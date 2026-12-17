@@ -1,0 +1,133 @@
+﻿永城双城 · 第四版    来源与鸣谢
+
+开放城市数据
+© OpenStreetMap contributors
+Overture Maps Foundation    2026-11-18.0
+Contains information from OpenStreetMap and Overture Maps Foundation.
+This derived database is made available under the Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://docs.overturemaps.org/attribution/
+https://overturemaps.org/
+https://opendatacommons.org/licenses/odbl/1-0/
+
+道路、土地覆盖、水系与楼栋轮廓以开放数据为基础。项目将本地范围的数据分段、裁剪、
+去重并修复无效轮廓，转换为米制坐标，补画部分道路与建筑，估算朝向、层数和宽度。
+第四版沿用这些基础资料，调整一高入口与桥面，分区布置树木、路灯和沿街设施。
+“城市数据”提供机器可读的衍生数据库。第四版的布置和换算见“城市数据/第四版”。
+数据库按 ODbL 1.0 提供，全文见 ODbL-1.0.txt。单项内容保留原有署名与许可。
+游戏程序、引擎、角色、模型、声音与字体分别适用各自的权利和使用条件。
+
+建筑与高度参考    CC BY 4.0
+  https://creativecommons.org/licenses/by/4.0/    见 CC-BY-4.0.txt
+
+  A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework
+  Qian Shi, Jiajun Zhu, Zhengyu Liu, Haonan Guo, Mengxi Liu, Zihong Liu, Xiaoping Liu
+  https://doi.org/10.5281/zenodo.8174931
+  EAB 原始轮廓与 Overture 建筑来源高度重叠。选取本地范围、修复几何，
+  用于缺漏检查和部分补绘，重复轮廓不作为两份独立证据。
+
+  CNBH 2020    Wanben Wu
+  https://doi.org/10.5281/zenodo.7923866
+  10 米栅格局部取样，用于估计建筑高度和楼层。
+
+  GBHM    Chen X, Xiong J, Hou X, Liu Y, Wu Q, Zhang Z, Yuan Y. 2025. Global inequalities in building infrastructure: A three-dimensional building perspective based on remote sensing. Habitat International, 166, 103617. https://doi.org/10.1016/j.habitatint.2025.103617
+  https://doi.org/10.5281/zenodo.13285155
+  10 米栅格按本区裁剪，将厘米换算成米，按建筑范围及邻域统计，
+  与 CNBH 和同组楼栋对照后调整部分楼层，非实测高度。
+
+地表与场地复核
+Contains modified Copernicus Sentinel data 2026
+Copernicus Sentinel-2 Level-2A, 50SMC. Acquired on 2026-05-28,
+2026-06-27, 2026-08-31, 2026-10-05 and 2026-11-29.
+通过 Element 84 Earth Search 和 AWS Open Data 读取。取局部波段，
+转换坐标，进行多时相地表、植被和阴影分析。游戏没有使用影像作贴图。
+https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a
+https://registry.opendata.aws/sentinel-2-l2a-cogs/
+https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice
+
+城市与美术
+地标形制、街道关系与场地尺度另参考永城市人民政府、街道及交通部门的公开资料、
+本地公开发表的街景照片和影像。参考资料用于判断空间关系。场景采用三维模型绘制。
+小店招牌、橱窗海报、菜单、价格与街头活动经过游戏创作，实际街貌可能不同。
+游戏中的车辆、地点和路线用于虚拟体验，请勿将本作作为导航、测绘或经营信息依据。
+街道环境声、脚步、车辆及地图提示音由项目合成。
+
+角色与动画
+角色以 MakeHuman HM08 基础网格和公开的系统素材为起点。项目重新制作角色造型、
+发型、服饰及表面材质，绑定至 Unreal Engine 第三人称模板的骨骼，并调整模板动作。
+基础网格和系统素材使用 MakeHuman Community / MPFB 的 CC0 资源集。
+Copyright (C) 2020 Data Collection AB, Joel Palmius and Jonas Hauquier.
+https://static.makehumancommunity.org/mpfb/
+https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+上述 CC0 声明仅适用于其明确涵盖的公共资源，角色的定制造型和相关权利另行保留。
+
+字体与标识
+Ma Shan Zheng    Copyright 2018 The Ma Shan Zheng Project Authors
+https://github.com/googlefonts/mashanzheng
+SIL Open Font License 1.1    见 mashanzheng-OFL.txt
+
+Noto Sans SC    Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+https://fonts.google.com/noto/specimen/Noto+Sans+SC
+SIL Open Font License 1.1    见 notosanssc-OFL.txt
+
+部分校舍题字使用黑体 SimHei 排字，成品以固定牌匾造型呈现。
+引擎界面另含 Roboto、Droid 与 Noto 系列。相关声明见“引擎组件”。
+Roboto    Font data copyright Google 2011, 2012
+Droid Sans Fallback / Droid Sans Mono    Digitized data copyright © 2006, Google Corporation.
+Noto Naskh Arabic UI    Copyright 2013 Google Inc. All Rights Reserved.
+Noto Sans Thai    Copyright 2016 Google Inc. All Rights Reserved.
+
+材质与植被
+Poly Haven    CC0 1.0    https://polyhaven.com/license
+项目选用了下列资源的部分通道和植物网格，按场景调整色调、比例和几何细节。
+CC0 全文见 CC0-1.0.txt。感谢以下作者。
+
+  asphalt_02    Rob Tuytel
+  https://polyhaven.com/a/asphalt_02
+  brushed_concrete    Dario Barresi、Dimitrios Savva
+  https://polyhaven.com/a/brushed_concrete
+  ceramic_roof_01    Rob Tuytel
+  https://polyhaven.com/a/ceramic_roof_01
+  concrete_brick_wall_001    Dimitrios Savva、Rico Cilliers
+  https://polyhaven.com/a/concrete_brick_wall_001
+  concrete_pavement_02    Charlotte Baglioni
+  https://polyhaven.com/a/concrete_pavement_02
+  concrete_pavers    Amal Kumar
+  https://polyhaven.com/a/concrete_pavers
+  concrete_tile_facade    Charlotte Baglioni
+  https://polyhaven.com/a/concrete_tile_facade
+  granular_concrete    Dario Barresi、Michael Jenkins
+  https://polyhaven.com/a/granular_concrete
+  leafy_grass    Charlotte Baglioni
+  https://polyhaven.com/a/leafy_grass
+  park_dirt    Christopher Melani
+  https://polyhaven.com/a/park_dirt
+  rough_wood    Rob Tuytel
+  https://polyhaven.com/a/rough_wood
+  tree_bark_03    Rob Tuytel
+  https://polyhaven.com/a/tree_bark_03
+  white_plaster_02    Rob Tuytel
+  https://polyhaven.com/a/white_plaster_02
+  denim_fabric    Rob Tuytel
+  https://polyhaven.com/a/denim_fabric
+  rough_linen    colormass、Rico Cilliers
+  https://polyhaven.com/a/rough_linen
+  flower_gazania    James Ray Cock、Jenelle van Heerden
+  https://polyhaven.com/a/flower_gazania
+  grass_medium_02    Rico Cilliers
+  https://polyhaven.com/a/grass_medium_02
+  jacaranda_tree    Rico Cilliers（制作）、Rob Tuytel（指导）
+  https://polyhaven.com/a/jacaranda_tree
+  shrub_02    Rico Cilliers
+  https://polyhaven.com/a/shrub_02
+  shrub_03    Rico Cilliers
+  https://polyhaven.com/a/shrub_03
+
+游戏引擎
+永城双城 uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
+https://www.unrealengine.com/eula/unreal
+
+Portions of this software are copyright © The FreeType Project (http://www.freetype.org). All rights reserved.
+游戏使用的 Unreal Engine、模板与运行组件保留各自的知识产权。
+引擎随附的第三方组件声明和许可文本见“引擎组件”文件夹。

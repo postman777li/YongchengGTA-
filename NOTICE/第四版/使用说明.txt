@@ -1,0 +1,11 @@
+﻿永城双城 4.0.0　使用说明
+
+本版本供个人离线游戏体验。虚拟场景包含估测和创作，不适用于现实导航、安全判断或测绘。
+随附角色模型、肖像和材质仅作为游戏内容发布。游戏的下载与运行不授予单独提取、转载或再利用这些内容的许可。
+开放数据库、开源组件和其他第三方作品依其各自许可使用。参见同目录的来源与鸣谢及许可文本。
+
+在适用法律允许的范围内，游戏所含的 Unreal Engine 技术按现状提供，Epic Games 及其关联方和许可人
+不对该技术作出明示或默示保证，不承担与该技术有关的责任。依法不得排除的权利不受影响。
+To the maximum extent permitted by applicable law, the Unreal Engine technology incorporated into this game
+is provided as is. Epic Games, its affiliates and licensors disclaim all warranties, representations,
+conditions and liabilities with respect to that technology. Mandatory statutory rights remain unaffected.
